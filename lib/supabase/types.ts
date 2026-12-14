@@ -161,6 +161,61 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          payload: Json
+          project_id: string
+          pushed_at: string | null
+          recipient_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          payload?: Json
+          project_id: string
+          pushed_at?: string | null
+          recipient_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          payload?: Json
+          project_id?: string
+          pushed_at?: string | null
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -217,6 +272,41 @@ export type Database = {
           {
             foreignKeyName: "projects_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -363,6 +453,20 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string }
+      claim_pending_pushes: {
+        Args: never
+        Returns: {
+          actor_name: string
+          auth: string
+          created_at: string
+          endpoint: string
+          kind: string
+          notification_id: string
+          p256dh: string
+          payload: Json
+          project_id: string
+        }[]
+      }
       create_project: {
         Args: { p_name: string }
         Returns: {
@@ -380,6 +484,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      drop_dead_push_subscriptions: {
+        Args: { p_endpoints: string[] }
+        Returns: undefined
+      }
       find_invitee_profile: {
         Args: { p_email: string; p_project_id: string }
         Returns: string
@@ -391,7 +499,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      register_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
       shares_project: { Args: { p_other_id: string }; Returns: boolean }
+      write_notification: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_payload: Json
+          p_project: string
+          p_recipient: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       member_role: "owner" | "editor" | "viewer"

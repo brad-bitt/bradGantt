@@ -5,6 +5,8 @@ import { Menu } from '@/components/ui/Menu'
 import { signOut } from '@/app/(app)/(accueil)/projects/actions'
 import { currentTheme, followSystemTheme, toggleTheme, type Theme } from './ThemeToggle'
 import { useProfile } from './ProfileProvider'
+import { NotificationsDialog } from '@/components/pwa/NotificationsDialog'
+import { disablePush } from '@/lib/push/client'
 
 /**
  * L'avatar de l'utilisateur, à droite des deux en-têtes. Nom, thème et déconnexion passent
@@ -15,6 +17,7 @@ export function UserMenu() {
   const profile = useProfile()
   const [theme, setTheme] = useState<Theme>('light')
   const [, start] = useTransition()
+  const [notifsOpen, setNotifsOpen] = useState(false)
 
   // Le thème vit sur <html>, hors de React : on le relit au montage pour que le libellé dise ce
   // que fera le clic, pas ce que supposait le rendu serveur. Le menu est dans les deux en-têtes :
@@ -25,6 +28,7 @@ export function UserMenu() {
   }, [])
 
   return (
+    <>
     <Menu
       label="Menu du compte"
       trigger={<Avatar name={profile.displayName} color={profile.color} src={profile.avatarUrl} size="sm" me />}
@@ -44,8 +48,17 @@ export function UserMenu() {
           label: theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre',
           onSelect: () => setTheme(toggleTheme()),
         },
-        { id: 'signout', label: 'Déconnexion', onSelect: () => start(async () => { await signOut() }) },
+        { id: 'notifications', label: 'Notifications et appli', onSelect: () => setNotifsOpen(true) },
+        {
+          id: 'signout',
+          label: 'Déconnexion',
+          // L'appareil cesse d'abord de recevoir les nouvelles de ce compte : un téléphone prêté
+          // ne doit pas prévenir le compte suivant de ce qui arrive au précédent.
+          onSelect: () => start(async () => { await disablePush(); await signOut() }),
+        },
       ]}
     />
+    <NotificationsDialog open={notifsOpen} onClose={() => setNotifsOpen(false)} />
+    </>
   )
 }

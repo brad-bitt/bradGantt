@@ -4,6 +4,7 @@ import { createInvitation } from '@/lib/invitations/create'
 import { createSupabaseInvitationDb } from '@/lib/invitations/supabase-db'
 import { createMailer } from '@/lib/invitations/mailer'
 import { newInviteToken } from '@/lib/invitations/token'
+import { flushPendingPushes } from '@/lib/push/send'
 
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
       { projectId: body.projectId, email: body.email, role: body.role },
     )
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
+    // Un compte existant ajouté directement est prévenu sur son téléphone.
+    if (result.kind !== 'invited') await flushPendingPushes(supabase)
     // Le lien d'invitation ne sort de la boîte mail QUE sous `E2E_ENABLED` : c'est un jeton
     // d'accès au projet, le renvoyer en production le mettrait dans la réponse HTTP de
     // l'inviteur — donc dans ses journaux, son historique réseau, ses extensions.

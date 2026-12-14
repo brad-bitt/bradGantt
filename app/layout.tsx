@@ -1,8 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
 import { Toaster } from '@/components/ui/Toast'
 import { THEME_BOOT_SCRIPT } from '@/components/layout/ThemeToggle'
+import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar'
 
 // Fontes hébergées dans app/fonts (sous-ensemble latin de Google Fonts, licence OFL) plutôt que
 // next/font/google : le build ne dépend plus d'un téléchargement chez Google, qui a déjà échoué
@@ -21,6 +22,21 @@ const mono = localFont({ src: './fonts/jetbrains-100-800.woff2', weight: '100 80
 export const metadata: Metadata = {
   title: 'BradGantt',
   description: 'Des Gantt partagés, simplement.',
+  applicationName: 'BradGantt',
+  // Appli ajoutée à l'écran d'accueil de l'iPhone : plein écran, nom court sous l'icône, barre
+  // d'état ordinaire (« default ») — la translucide ferait passer l'en-tête sous l'heure.
+  appleWebApp: { capable: true, title: 'BradGantt', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+}
+
+// La couleur de la barre du navigateur et de la barre d'état suit le papier, clair ou sombre.
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F3EC' },
+    { media: '(prefers-color-scheme: dark)', color: '#1C1915' },
+  ],
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {children}
         <Toaster />
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   )

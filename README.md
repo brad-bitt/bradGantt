@@ -120,6 +120,9 @@ docs/                 Guide d'autonomie + specs et plans de conception (docs/sup
 - **Nouvelle migration** : créer le fichier dans `supabase/migrations/`, tester en local
   (`npx supabase db reset`), puis l'appliquer en ligne avec `npx supabase db push`.
 
+- **Notifications push** : la clé privée VAPID (`VAPID_PRIVATE_KEY`) est une variable Vercel ;
+  la clé publique est dans `lib/push/config.ts`. Les deux forment une paire.
+
 Pas-à-pas complet (variables Vercel, Google OAuth, sauvegardes, pièges) :
 [`docs/GUIDE-AUTONOMIE.md`](docs/GUIDE-AUTONOMIE.md).
 
@@ -128,6 +131,33 @@ Pas-à-pas complet (variables Vercel, Google OAuth, sauvegardes, pièges) :
 > `leo.peyre95@gmail.com` (`git config user.email` dans le dossier du projet).
 
 ## Fonctionnalités en détail
+
+### Application installable et notifications
+
+BradGantt s'installe sur l'écran d'accueil d'un téléphone, sans store : c'est une PWA
+(`app/manifest.ts`, icônes dans `public/icons/`, générées par `node scripts/pwa-icons.mjs`).
+Sur iPhone : Safari → Partager → « Sur l'écran d'accueil ». Sur Android : menu ⋮ →
+« Installer l'application », ou le bouton de la fenêtre **Notifications et appli** (menu de
+l'avatar).
+
+Les notifications push (Web Push, iOS 16.4+ dans l'appli installée, Android, ordinateur)
+préviennent quand on te confie une tâche ou un ticket, quand quelqu'un rejoint ton projet ou
+quand on t'y ajoute. La permission n'est demandée qu'au clic sur « Activer ».
+
+- **La base décide qui est prévenu.** Des triggers écrivent les nouvelles dans
+  `notifications` (un client ne peut pas en fabriquer). Après une écriture qui touche un
+  assigné, le navigateur appelle `POST /api/push/flush` ; la route, avec la session de la
+  personne qui vient d'agir, appelle `claim_pending_pushes()`, qui ne rend que les nouvelles
+  causées par **elle**, une seule fois et pendant dix minutes, avec les appareils des
+  destinataires. Aucune clé `service_role` n'est nécessaire sur Vercel.
+- **Les abonnements** (`push_subscriptions`) s'enregistrent par la RPC
+  `register_push_subscription`, qui remplace la ligne d'un endpoint quel qu'en soit le
+  propriétaire : un navigateur garde son endpoint d'un compte à l'autre. Se déconnecter
+  désabonne l'appareil. Un endpoint mort (404/410) est retiré au premier envoi.
+- **Le service worker** (`public/sw.js`) ne met rien en cache : il affiche la notification et,
+  au toucher, demande à la page ouverte de naviguer (`WindowClient.navigate()` échoue dans
+  l'appli installée de l'iPhone).
+- Tests : `supabase/tests/0005_notifications.test.sql`, `tests/unit/lib/push/`.
 
 ### Navigation
 

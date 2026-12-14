@@ -43,3 +43,15 @@ describe('middleware() : les trois chemins de redirection conservent le cookie r
     expect(res.cookies.get('sb-access-token')?.value).toBe('refreshed')
   })
 })
+
+describe('middleware : le service worker et le manifeste passent sans session', () => {
+  // Redirigés vers /login, le navigateur ne pourrait ni installer l'appli ni recevoir de push.
+  it('le matcher exclut /sw.js et /manifest.webmanifest, pas /projects', async () => {
+    const { config } = await import('@/middleware')
+    const re = new RegExp(`^${config.matcher[0]}$`)
+    expect(re.test('/sw.js')).toBe(false)
+    expect(re.test('/manifest.webmanifest')).toBe(false)
+    expect(re.test('/icons/icon-192.png')).toBe(false)
+    expect(re.test('/projects')).toBe(true)
+  })
+})

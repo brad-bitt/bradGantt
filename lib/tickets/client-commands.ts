@@ -2,7 +2,8 @@
 import { createClient } from '@/lib/supabase/client'
 import { toast } from '@/lib/toast/store'
 import { useTicketsStore } from './store'
-import { createSupabaseTicketRepository } from './repository'
+import { createSupabaseTicketRepository, type TicketRepository } from './repository'
+import { requestPushFlush } from '@/lib/push/client'
 import { createTicketCommands, type TicketCommands } from './commands'
 
 let instance: TicketCommands | null = null
@@ -12,9 +13,25 @@ export function getTicketCommands(): TicketCommands {
   if (!instance) {
     instance = createTicketCommands({
       store: useTicketsStore,
-      repo: createSupabaseTicketRepository(createClient()),
+      repo: withAssignPush(createSupabaseTicketRepository(createClient())),
       notify: toast.error,
     })
   }
   return instance
+}
+
+/** Même règle que pour les tâches : un ticket confié prévient la personne. */
+export function withAssignPush(repo: TicketRepository): TicketRepository {
+  return {
+    ...repo,
+    async insertTicket(input) {
+      const ticket = await repo.insertTicket(input)
+      if (input.assigneeId) requestPushFlush()
+      return ticket
+    },
+    async updateTicket(ticketId, patch) {
+      await repo.updateTicket(ticketId, patch)
+      if (patch.assigneeId) requestPushFlush()
+    },
+  }
 }

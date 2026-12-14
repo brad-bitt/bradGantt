@@ -39,6 +39,7 @@ Ce sont des réglages (adresses, clés) que l'app lit au démarrage. Elles ne so
 | `NEXT_PUBLIC_SITE_URL` | Adresse publique du site, utilisée pour fabriquer les liens dans les emails d'invitation | **Local** : `http://localhost:3100`. **En ligne** : `https://brad-gantt.vercel.app` (à écrire soi-même, rien à récupérer) | Conseillée (sinon le lien prend l'adresse de la page en cours) | ✔ | ✔ |
 | `RESEND_API_KEY` | Clé pour envoyer les emails d'invitation | Resend → **API Keys** → Create API Key (affichée une seule fois, copie-la tout de suite) | Non : sans elle, l'email est juste écrit dans les logs (console en local, onglet **Logs** sur Vercel) | facultatif | si tu veux de vrais emails |
 | `EMAIL_FROM` | Expéditeur des invitations, ex. `BradGantt <invitations@ton-domaine.fr>` | À écrire soi-même. L'adresse doit être sur un domaine vérifié dans Resend → **Domains**. Par défaut `BradGantt <onboarding@resend.dev>`, qui n'envoie qu'à l'adresse du compte Resend | Non | facultatif | avec `RESEND_API_KEY` |
+| `VAPID_PRIVATE_KEY` | Clé privée qui signe les **notifications push** envoyées aux téléphones. Elle forme une paire avec la clé publique écrite en dur dans `lib/push/config.ts` | Donnée une fois à la mise en place (12/2026). Perdue ? `npx web-push generate-vapid-keys`, mets la **publique** dans `lib/push/config.ts`, la **privée** ici, déploie : chacun devra réactiver ses notifications | Pour les notifications (sans elle : le reste marche, rien ne part) | facultatif | ✔ |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clé « admin » qui ignore toutes les règles de sécurité. Sert **uniquement** aux tests Playwright | `npx supabase status` → `service_role key` (la clé **locale**) | Pour `npm run test:e2e` seulement | ✔ | **✘ jamais** |
 | `E2E_ENABLED` | Ouvre la page `/e2e-login` (connexion par mot de passe pour les tests) | Mettre `1` à la main si besoin | Non | facultatif | **✘ jamais** |
 
@@ -72,7 +73,8 @@ Tu as perdu les clés locales ? `npx supabase status` les réaffiche.
    déploiement. Va dans **Deployments** → le dernier → `⋯` → **Redeploy**.
 
 Sur Vercel, il doit y avoir : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-`NEXT_PUBLIC_SITE_URL`, et en option `RESEND_API_KEY` + `EMAIL_FROM`.
+`NEXT_PUBLIC_SITE_URL`, `VAPID_PRIVATE_KEY` (notifications), et en option `RESEND_API_KEY` +
+`EMAIL_FROM`.
 
 ---
 
@@ -151,6 +153,10 @@ npx supabase login                                    # une fois par poste
 npx supabase link --project-ref vnwpgehxwcomhsgctqsl  # une fois par clone (demande le mot de passe de la base)
 npx supabase db push                                  # applique les migrations manquantes
 ```
+
+Sans la CLI sous la main : Supabase → projet BradGantt → **SQL Editor** → **New query**,
+colle le contenu du fichier de migration, **Run**. Les migrations récentes (notifications,
+12/2026) sont écrites pour pouvoir être rejouées sans dégât.
 
 Règles : ne modifie jamais une migration déjà appliquée en ligne (crée-en une nouvelle),
 et ne crée jamais une migration avec une date plus ancienne que la dernière.
@@ -232,6 +238,12 @@ En local, Google n'est pas branché : connecte-toi via `/e2e-login` (voir le REA
   d'invitation est écrit dans Vercel → brad-gantt → **Logs**, tu peux l'y copier et
   l'envoyer toi-même.
 
+- **Notifications push (sur le téléphone)** : envoyées par l'app elle-même (Web Push), sans
+  service payant. Il faut la migration `20261214000001_notifications.sql` en ligne et
+  `VAPID_PRIVATE_KEY` sur Vercel. Chacun les active sur son appareil : avatar → **Notifications
+  et appli** → **Activer**. Sur iPhone (iOS 16.4+), seulement dans l'appli ajoutée à l'écran
+  d'accueil depuis Safari (Partager → « Sur l'écran d'accueil »).
+
 ---
 
 ## 6. Repartir de zéro sur un nouveau PC
@@ -268,6 +280,11 @@ Il faut Node.js 20+ et Docker installés.
   commande Docker (§ 3).
 - **`supabase db push` vise le mauvais projet** → `cat supabase/.temp/project-ref` doit
   afficher `vnwpgehxwcomhsgctqsl` ; sinon refais `npx supabase link`.
+- **Notifications qui n'arrivent pas** → « Envoyer un essai » dans avatar → Notifications et
+  appli dit si le serveur a sa clé. Sinon : `VAPID_PRIVATE_KEY` absente de Vercel (puis
+  Redeploy), migration des notifications pas appliquée (« pas encore activées sur le
+  serveur »), ou sur iPhone, l'appli ouverte dans Safari au lieu de l'icône de l'écran
+  d'accueil. Se déconnecter désabonne l'appareil : il faut réactiver après.
 - **Invitations qui n'arrivent pas** → pas de `RESEND_API_KEY` sur Vercel, ou
   `EMAIL_FROM` en `onboarding@resend.dev` (n'envoie qu'au propriétaire du compte Resend).
 
