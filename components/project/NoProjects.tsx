@@ -1,4 +1,8 @@
+'use client'
+import { useState } from 'react'
 import { NewProjectDialog } from './NewProjectDialog'
+import { GuideGantt } from '@/components/guide/GuideGantt'
+import { Button } from '@/components/ui/Button'
 
 /**
  * Premier écran d'un compte neuf.
@@ -8,6 +12,7 @@ import { NewProjectDialog } from './NewProjectDialog'
  * sont eux qui distinguent cet outil d'une liste de tâches, autant les annoncer avant.
  */
 export function NoProjects() {
+  const [guide, setGuide] = useState(false)
   return (
     <div className="mx-auto max-w-2xl space-y-5 rounded-card border border-line bg-surface p-8">
       <h2 className="text-3xl">Rien à planifier pour l’instant</h2>
@@ -15,7 +20,11 @@ export function NoProjects() {
         Un projet BradGantt, c’est une frise partagée : des tâches, des groupes, des jalons, et les
         flèches qui disent ce qui attend quoi.
       </p>
-      <NewProjectDialog />
+      <div className="flex flex-wrap items-center gap-3">
+        <NewProjectDialog />
+        <Button variant="secondary" onClick={() => setGuide(true)}>Le Gantt en 1 minute</Button>
+      </div>
+      <GuideGantt open={guide} onClose={() => setGuide(false)} />
       <ul className="grid gap-3 border-t border-line pt-5 sm:grid-cols-3">
         <li>
           <p className="font-display text-lg font-medium">Enchaîner</p>

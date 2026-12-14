@@ -18,13 +18,25 @@ export function pushConfigured(): boolean {
  * nombre de notifications acceptées par les services de push.
  */
 export async function flushPendingPushes(supabase: SupabaseClient<Database>): Promise<number> {
-  const privateKey = process.env.VAPID_PRIVATE_KEY
-  if (!privateKey) return 0
-
   const { data, error } = await supabase.rpc('claim_pending_pushes')
   // Base pas encore migrée (fonction absente) ou session expirée : rien à envoyer.
   if (error || !data?.length) return 0
+  const { sent, dead } = await envoyer(data as PushAEnvoyer[])
+  if (dead.length) await supabase.rpc('drop_dead_push_subscriptions', { p_endpoints: dead })
+  return sent
+}
 
+/** Une nouvelle et l'appareil où l'envoyer, telle que la rendent les fonctions `claim_*`. */
+export type PushAEnvoyer = PendingPush & { endpoint: string; p256dh: string; auth: string }
+
+/**
+ * Envoie chaque nouvelle à son appareil. Rend le nombre d'envois acceptés et les appareils morts
+ * (désabonnés), que l'appelant fait retirer de la base.
+ */
+export async function envoyer(rows: PushAEnvoyer[]): Promise<{ sent: number; dead: string[] }> {
+  const privateKey = process.env.VAPID_PRIVATE_KEY
+  if (!privateKey) return { sent: 0, dead: [] }
+  const data = rows
   let sent = 0
   const dead: string[] = []
   await Promise.all(
@@ -50,6 +62,5 @@ export async function flushPendingPushes(supabase: SupabaseClient<Database>): Pr
       }
     }),
   )
-  if (dead.length) await supabase.rpc('drop_dead_push_subscriptions', { p_endpoints: dead })
-  return sent
+  return { sent, dead }
 }

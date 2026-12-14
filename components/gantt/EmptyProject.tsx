@@ -1,7 +1,10 @@
 'use client'
 import { useState } from 'react'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
-import { TEMPLATES, instantiate, type ProjectTemplate } from '@/lib/gantt/templates'
+import { EXEMPLE, TEMPLATES, TEMPLATES_PERSO, instantiate, instantiateBackward, type ProjectTemplate } from '@/lib/gantt/templates'
+import { useGuideStore } from '@/lib/guide/store'
+import { Input } from '@/components/ui/Input'
+import { setJourJ as enregistrerJourJ } from '@/app/(app)/(accueil)/projects/actions'
 import { applyTemplate } from '@/lib/gantt/apply-template'
 import { Button } from '@/components/ui/Button'
 import { MiniGantt } from '@/components/project/MiniGantt'
@@ -32,10 +35,21 @@ export function EmptyProject() {
   // Identifiant du modèle en cours d'application : les autres boutons se désactivent, et la
   // carte disparaît d'elle-même dès la première ligne créée.
   const [applying, setApplying] = useState<string | null>(null)
+  // Rétroplanning : avec une date de jour J, les modèles se posent À REBOURS pour finir ce jour-là.
+  const [jourJ, setJourJ] = useState('')
+  const ouvrirAide = useGuideStore((s) => s.ouvrir)
 
   async function pickTemplate(id: string) {
     setApplying(id)
-    await applyTemplate(id)
+    const date = id === EXEMPLE.id ? undefined : jourJ || undefined
+    await applyTemplate(id, date)
+    // Le jour J choisi devient celui du projet (le propriétaire seul peut l'écrire) : la frise
+    // le marque et compte à rebours.
+    const st = useGanttStore.getState()
+    if (date && st.myRole === 'owner') {
+      const res = await enregistrerJourJ(st.projectId, date)
+      if (!res.error && !res.fieldError) st.setJourJ(date)
+    }
     setApplying(null)
   }
 
@@ -52,6 +66,15 @@ export function EmptyProject() {
             Pose une première tâche, un jalon ou un groupe. Le diagramme se construit ensuite de
             proche en proche.
           </p>
+          {/* Premier contact avec un Gantt : le comprendre en une minute, ou l'essayer sur un
+              projet d'exemple dont chaque ligne enseigne un geste. */}
+          <div className="flex flex-wrap items-center gap-3 rounded-card bg-paper p-3">
+            <p className="min-w-0 flex-1 text-sm">Première fois avec un diagramme de Gantt ?</p>
+            <Button size="sm" variant="secondary" onClick={() => ouvrirAide('guide')}>Le Gantt en 1 minute</Button>
+            <Button size="sm" variant="secondary" disabled={applying !== null} onClick={() => pickTemplate(EXEMPLE.id)}>
+              {applying === EXEMPLE.id ? 'Création…' : 'Découvrir avec un exemple'}
+            </Button>
+          </div>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => openEditor({ mode: 'create', parentId: null, type: 'task' })}>Première tâche</Button>
             <Button variant="secondary" onClick={() => openEditor({ mode: 'create', parentId: null, type: 'milestone' })}>Premier jalon</Button>
@@ -62,10 +85,25 @@ export function EmptyProject() {
               font tous les outils du marché sur un projet vide, et c'est la façon la plus
               rapide de VOIR ce que le produit permet avant de le retailler. */}
           <div className="space-y-3 border-t border-line pt-5">
-            <p className="font-display text-lg font-medium">Ou pars d’un modèle</p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <p className="font-display text-lg font-medium">Ou pars d’un modèle</p>
+              <div className="w-48">
+                <Input type="date" label="Jour J, facultatif" value={jourJ} onChange={(e) => setJourJ(e.target.value)} />
+              </div>
+            </div>
+            <p className="text-sm text-ink-soft">
+              {jourJ ? 'Le modèle sera posé à rebours, pour finir le jour J.' : 'Avec un jour J, le modèle se pose à rebours depuis cette date (rétroplanning).'}
+            </p>
+            <p className="text-sm font-medium">Pour la vie perso</p>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {TEMPLATES_PERSO.map((t) => (
+                <TemplateChoice key={t.id} template={t} today={today} jourJ={jourJ} busy={applying !== null} applying={applying === t.id} onUse={() => pickTemplate(t.id)} />
+              ))}
+            </ul>
+            <p className="text-sm font-medium">Pour le travail</p>
             <ul className="grid gap-3 sm:grid-cols-3">
               {TEMPLATES.map((t) => (
-                <TemplateChoice key={t.id} template={t} today={today} busy={applying !== null} applying={applying === t.id} onUse={() => pickTemplate(t.id)} />
+                <TemplateChoice key={t.id} template={t} today={today} jourJ={jourJ} busy={applying !== null} applying={applying === t.id} onUse={() => pickTemplate(t.id)} />
               ))}
             </ul>
           </div>
@@ -83,14 +121,15 @@ export function EmptyProject() {
   )
 }
 
-function TemplateChoice({ template, today, busy, applying, onUse }: {
+function TemplateChoice({ template, today, jourJ, busy, applying, onUse }: {
   template: ProjectTemplate
   today: string
+  jourJ: string
   busy: boolean
   applying: boolean
   onUse: () => void
 }) {
-  const planned = instantiate(template, today)
+  const planned = jourJ ? instantiateBackward(template, jourJ) : instantiate(template, today)
   const dated = planned.filter((p) => p.type !== 'group')
   const range = { start: dated.map((p) => p.startDate).sort()[0], end: dated.map((p) => p.endDate).sort().at(-1)! }
   return (

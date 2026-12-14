@@ -216,10 +216,10 @@ describe('GanttView : mise en évidence du retard', () => {
     expect(container.querySelector('[data-task-id="late"]')).not.toHaveClass('data-bar-late')
   })
 
-  it('la colonne du jour est en or voilé, le trait du jour reste rouge (spec §7)', () => {
+  it('la colonne du jour est en or voilé, le trait du jour à l’encre : le rouge ne dit plus que le retard', () => {
     hydrate()
     const { container } = render(<GanttView />)
-    expect(container.querySelector('[data-testid="today-line"]')).toHaveClass('bg-today')
+    expect(container.querySelector('[data-testid="today-line"]')).toHaveClass('bg-ink')
     expect(container.querySelector('[data-testid="today-column"]')).toHaveClass('bg-accent-soft')
   })
 })

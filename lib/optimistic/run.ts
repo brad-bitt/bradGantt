@@ -1,3 +1,5 @@
+import { debutCommande, finCommande } from './en-vol'
+
 /**
  * Aide de commande optimiste, partagée par `lib/gantt` et `lib/tickets`.
  *
@@ -46,6 +48,7 @@ export function createRunner<E>({ store, notify, errorMessage, animate = (_, app
   return async function run(event, inverse, persist) {
     const epoch = store.getState().epoch
     applyAll(Array.isArray(event) ? event : [event])
+    debutCommande()
     try {
       await persist()
       return true
@@ -55,6 +58,8 @@ export function createRunner<E>({ store, notify, errorMessage, animate = (_, app
       if (store.getState().epoch === epoch) applyAll(inverse)
       notify(errorMessage)
       return false
+    } finally {
+      finCommande()
     }
   }
 }

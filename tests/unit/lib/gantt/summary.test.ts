@@ -116,3 +116,16 @@ describe('isLate', () => {
     expect(isLate({ type: 'group', title: 'g', startDate: '2026-09-01', endDate: '2026-09-02', progress: 0 }, today)).toBe(false)
   })
 })
+
+describe('groupProgress', () => {
+  it('pondère par la durée et ignore les jalons', async () => {
+    const { groupProgress } = await import('@/lib/gantt/summary')
+    const { makeTask } = await import('./fixtures')
+    expect(groupProgress([])).toBeNull()
+    expect(groupProgress([
+      makeTask({ startDate: '2026-09-01', endDate: '2026-09-09', progress: 100 }), // 9 jours
+      makeTask({ startDate: '2026-09-01', endDate: '2026-09-01', progress: 0 }), // 1 jour
+      makeTask({ type: 'milestone', startDate: '2026-09-01', endDate: '2026-09-01', progress: 0 }),
+    ])).toBe(90)
+  })
+})

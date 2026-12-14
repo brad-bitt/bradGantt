@@ -7,7 +7,7 @@ export function initials(name: string): string {
   return (words[0][0] + words[1][0]).toUpperCase()
 }
 
-export interface AvatarProps { name: string; color: string; src?: string | null; size?: 'sm' | 'md'; me?: boolean; className?: string }
+export interface AvatarProps { name: string; color: string; src?: string | null; size?: 'xs' | 'sm' | 'md'; me?: boolean; className?: string }
 
 /**
  * Les avatars des autres sont en encre (spec §4) : une couleur par membre mettait un sur six en or,
@@ -15,7 +15,7 @@ export interface AvatarProps { name: string; color: string; src?: string | null;
  * l'utilisateur (`me`) est en or. Une prop plutôt qu'une classe : `cn` ne fusionne pas deux `bg-*`.
  */
 export function Avatar({ name, src, size = 'md', me = false, className }: AvatarProps) {
-  const dim = size === 'sm' ? 'size-7 text-xs' : 'size-10 text-sm'
+  const dim = size === 'xs' ? 'size-6 text-xs' : size === 'sm' ? 'size-7 text-xs' : 'size-10 text-sm'
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={name} title={name} className={cn('rounded-full object-cover', dim, className)} />

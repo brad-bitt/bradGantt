@@ -6,6 +6,8 @@ import { useGanttStore } from '@/lib/gantt/store'
 import { projectSummary } from '@/lib/gantt/summary'
 import { parseDate } from '@/lib/gantt/dates'
 import { cn } from '@/lib/utils'
+import { useGuideStore } from '@/lib/guide/store'
+import { useConseils } from '@/components/guide/Conseils'
 
 function short(iso: string) {
   return format(parseDate(iso), 'd MMM yyyy', { locale: fr })
@@ -32,6 +34,8 @@ export function GanttSummary() {
   const highlightLate = useGanttStore((s) => s.highlightLate)
   const toggleHighlightLate = useGanttStore((s) => s.toggleHighlightLate)
   const setHighlightLate = useGanttStore((s) => s.setHighlightLate)
+  const conseils = useConseils().length
+  const ouvrir = useGuideStore((s) => s.ouvrir)
   const summary = useMemo(() => projectSummary(Object.values(tasks), today), [tasks, today])
 
   // La barre est masquée sous 640 px de large ou 500 px de haut (téléphone, fenêtre réduite) :
@@ -92,6 +96,16 @@ export function GanttSummary() {
         </Stat>
       )}
 
+      {conseils > 0 && (
+        <button
+          type="button"
+          onClick={() => ouvrir('conseils')}
+          className="ml-auto shrink-0 rounded-control px-2 py-0.5 text-sm text-ink-soft hover:bg-ink/5 hover:text-ink focus-ring"
+        >
+          Conseils · <span className="font-mono">{conseils}</span>
+        </button>
+      )}
+
       {summary.lateCount > 0 && (
         // Niveau 3 au repos (texte rouge, jamais un aplat) ; or voilé quand la mise en évidence est
         // allumée — l'or dit « actif ». Un second clic ou Échap l'éteint.
@@ -101,7 +115,8 @@ export function GanttSummary() {
           onClick={toggleHighlightLate}
           title={highlightLate ? 'Ne plus distinguer le retard (Échap)' : 'Distinguer les tâches en retard'}
           className={cn(
-            'ml-auto shrink-0 rounded-control border px-2 py-0.5 text-sm font-medium focus-ring',
+            'shrink-0 rounded-control border px-2 py-0.5 text-sm font-medium focus-ring',
+            conseils === 0 && 'ml-auto',
             highlightLate ? 'border-transparent bg-accent-soft text-ink' : 'border-transparent text-danger hover:bg-danger/8',
           )}
         >

@@ -7,11 +7,12 @@ import { validateTaskInput, type TaskErrors } from '@/lib/gantt/validate'
 import { TASK_COLORS, nextColor } from '@/lib/gantt/palette'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { addDays, parseDate } from '@/lib/gantt/dates'
+import { addDays, durationDays, parseDate } from '@/lib/gantt/dates'
 import { anchorBounds } from '@/lib/gantt/scheduling'
 import type { Task, TaskType } from '@/lib/gantt/types'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
+import { Textarea } from '@/components/ui/Textarea'
 import { Select } from '@/components/ui/Select'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
@@ -39,6 +40,15 @@ const COLOR_NAMES: Record<string, string> = {
   '#B4E45C': 'lime',
   '#E9B44C': 'ocre',
 }
+
+/** Les paliers d'avancement qu'on touche d'un doigt ; le curseur donne tout le reste. */
+const PALIERS = [0, 25, 50, 75, 100]
+
+/** Contrainte `tasks.notes` en base. */
+const NOTES_MAX_LENGTH = 4000
+
+/** Une date ISO valide (le champ date rend '' tant qu'il est incomplet). */
+const isISO = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
 
 /** Contrainte `tasks.title` en base : `char_length(trim(title)) between 1 and 200`. */
 const TITLE_MAX_LENGTH = 200
@@ -82,6 +92,7 @@ function changedFields(before: Task, next: TaskPatch): TaskPatch {
   const out: Record<string, unknown> = {}
   const source = before as unknown as Record<string, unknown>
   for (const [key, value] of Object.entries(next)) {
+    if (key === 'notes' && (source.notes ?? '') === value) continue
     if (source[key] !== value) out[key] = value
   }
   return out as TaskPatch
@@ -127,6 +138,20 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
   const [color, setColor] = useState(() => existing?.color ?? nextColor(Object.values(tasks).map((t) => t.color)))
   const [assigneeId, setAssigneeId] = useState(existing?.assigneeId ?? '')
   const [parentId, setParentId] = useState(defaultParentId ?? '')
+  const [notes, setNotes] = useState(existing?.notes ?? '')
+  const duree = isISO(startDate) && isISO(endDate) && endDate >= startDate ? durationDays(startDate, endDate) : null
+
+  /** Déplacer le début garde la durée : on décale une tâche, on ne la raccourcit pas en douce. */
+  function changeStart(next: string) {
+    if (duree !== null && isISO(next)) setEndDate(addDays(next, duree - 1))
+    setStartDate(next)
+  }
+
+  function changeDuree(value: string) {
+    const n = Math.round(Number(value))
+    if (!Number.isFinite(n) || n < 1 || !isISO(startDate)) return
+    setEndDate(addDays(startDate, Math.min(n, 3650) - 1))
+  }
   const [errors, setErrors] = useState<TaskErrors>({})
   const [busy, setBusy] = useState(false)
 
@@ -165,7 +190,11 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
       assigneeId: assigneeId || null,
       // Un groupe ne peut pas avoir de parent (trigger `check_task_parent`).
       parentId: isGroup ? null : parentId || null,
+      // Comparé à l'existant par `changedFields` : une tâche dont on n'a pas touché les notes
+      // n'écrit pas la colonne (une base pas encore migrée l'accepte donc toujours).
+      notes: notes.trim(),
     }
+    if (!existing && !fields.notes) delete (fields as { notes?: string }).notes
 
     let ok: boolean
     if (existing) {
@@ -228,21 +257,33 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
             écrite, pas ses enfants), et une tâche ne devient pas un groupe sans qu'il faille
             d'abord la sortir du sien. Tâche ↔ jalon, en revanche, est sans conséquence : ni
             l'un ni l'autre ne peut avoir d'enfant, et les deux acceptent le même parent. */}
-        {!isGroup && (
-          <Select
-            label="Type"
-            value={type}
-            onChange={(e) => setType(e.target.value as TaskType)}
-            options={[{ value: 'task', label: 'Tâche' }, { value: 'milestone', label: 'Jalon' }]}
-          />
-        )}
 
         {!isGroup && (
           <div className="grid grid-cols-2 gap-4">
-            <Input label="Début" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="font-mono" />
+            <Input label="Début" type="date" value={startDate} onChange={(e) => changeStart(e.target.value)} className="font-mono" />
             {!isMilestone && (
               <Input label="Fin" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="font-mono" />
             )}
+          </div>
+        )}
+        {/* La durée se lit et se règle : « 12 jours » dit plus qu'une date de fin. Changer la
+            durée déplace la fin ; changer la fin met la durée à jour. */}
+        {!isGroup && !isMilestone && (
+          <div className="flex items-end gap-3">
+            <div className="w-32">
+              <Input
+                label="Durée, en jours"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={duree ?? ''}
+                onChange={(e) => changeDuree(e.target.value)}
+                className="font-mono"
+              />
+            </div>
+            <p className="pb-2 text-sm text-ink-soft">
+              {duree === null ? '' : duree === 1 ? 'Un seul jour.' : `${duree} jours, week-ends compris.`}
+            </p>
           </div>
         )}
         {errors.dates && <p role="alert" className="text-danger text-sm font-medium">{errors.dates}</p>}
@@ -257,16 +298,41 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           </p>
         )}
 
+        {/* Un curseur et cinq paliers : on estime un avancement, on ne le calcule pas. */}
         {!isGroup && !isMilestone && (
-          <Input
-            label="Avancement"
-            type="number"
-            min={0}
-            max={100}
-            value={progress}
-            onChange={(e) => setProgress(e.target.value)}
-            className="font-mono"
-          />
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="task-progress" className="text-sm font-medium">Avancement</label>
+              <span className="font-mono text-sm font-medium">{progress || 0} %</span>
+            </div>
+            <input
+              id="task-progress"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Number(progress) || 0}
+              onChange={(e) => setProgress(e.target.value)}
+              className="w-full accent-ink"
+              style={{ ['--bar-color' as string]: color }}
+            />
+            <div className="flex gap-2" role="group" aria-label="Paliers">
+              {PALIERS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={Number(progress) === p}
+                  onClick={() => setProgress(String(p))}
+                  className={cn(
+                    'flex-1 rounded-control border px-1 py-1 font-mono text-sm focus-ring',
+                    Number(progress) === p ? 'border-ink bg-ink text-paper' : 'border-line hover:bg-ink/5',
+                  )}
+                >
+                  {p === 100 ? 'Fait' : `${p} %`}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
         {errors.progress && <p role="alert" className="text-danger text-sm font-medium">{errors.progress}</p>}
 
@@ -320,13 +386,41 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           />
         )}
 
-        {!isGroup && groups.length > 0 && (
-          <Select
-            label="Groupe"
-            value={parentId}
-            onChange={(e) => setParentId(e.target.value)}
-            options={[{ value: '', label: 'Aucun' }, ...groups.map((g) => ({ value: g.id, label: g.title }))]}
+        {!isGroup && (
+          <Textarea
+            label="Notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={NOTES_MAX_LENGTH}
+            rows={3}
+            placeholder="Adresse, téléphone, devis, à ne pas oublier…"
           />
+        )}
+
+        {/* Ce qu'on change rarement attend sous « Plus de réglages » ; ouvert d'emblée quand la
+            tâche est déjà rangée dans un groupe, pour ne jamais cacher un réglage en vigueur. */}
+        {!isGroup && (
+          <details open={Boolean(defaultParentId)} className="group/details rounded-card border border-line px-3 py-2">
+            <summary className="cursor-pointer select-none text-sm font-medium focus-ring">
+              Plus de réglages <span className="font-normal text-ink-soft">· type{groups.length > 0 ? ', groupe' : ''}</span>
+            </summary>
+            <div className="mt-3 space-y-4">
+              <Select
+                label="Type"
+                value={type}
+                onChange={(e) => setType(e.target.value as TaskType)}
+                options={[{ value: 'task', label: 'Tâche' }, { value: 'milestone', label: 'Jalon' }]}
+              />
+              {groups.length > 0 && (
+                <Select
+                  label="Groupe"
+                  value={parentId}
+                  onChange={(e) => setParentId(e.target.value)}
+                  options={[{ value: '', label: 'Aucun' }, ...groups.map((g) => ({ value: g.id, label: g.title }))]}
+                />
+              )}
+            </div>
+          </details>
         )}
 
         {/* Section présente uniquement en ÉDITION : une tâche en cours de création n'a pas

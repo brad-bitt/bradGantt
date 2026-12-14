@@ -88,3 +88,19 @@ export function projectSummary(tasks: SummaryTask[], today: string): ProjectSumm
     lateCount: plain.filter((t) => isLate(t, today)).length,
   }
 }
+
+/**
+ * Avancement d'un groupe : celui de ses tâches, pondéré par leur durée (une tâche de dix jours
+ * pèse plus qu'une tâche d'un jour). Les jalons n'ont pas d'avancement. `null` sans tâche.
+ */
+export function groupProgress(children: Task[]): number | null {
+  let weight = 0
+  let done = 0
+  for (const c of children) {
+    if (c.type !== 'task') continue
+    const d = durationDays(c.startDate, c.endDate)
+    weight += d
+    done += d * c.progress
+  }
+  return weight === 0 ? null : Math.round(done / weight)
+}

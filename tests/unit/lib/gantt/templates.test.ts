@@ -1,10 +1,10 @@
-import { TEMPLATES, findTemplate, instantiate } from '@/lib/gantt/templates'
+import { TEMPLATES, TOUS_LES_MODELES, findTemplate, instantiate, instantiateBackward } from '@/lib/gantt/templates'
 import { TASK_COLORS } from '@/lib/gantt/palette'
 
 const today = '2026-09-08'
 
 describe('les modèles sont cohérents', () => {
-  for (const t of TEMPLATES) {
+  for (const t of TOUS_LES_MODELES) {
     describe(t.name, () => {
       const keys = new Set(t.items.map((i) => i.key))
 
@@ -84,5 +84,30 @@ describe('instantiate', () => {
   it('findTemplate retrouve un modèle par identifiant', () => {
     expect(findTemplate('sprint')?.name).toBe('Sprint de deux semaines')
     expect(findTemplate('inconnu')).toBeUndefined()
+  })
+})
+
+describe('instantiateBackward', () => {
+  it('pose le modèle pour que sa dernière ligne tombe le jour J', () => {
+    for (const t of TOUS_LES_MODELES) {
+      const planned = instantiateBackward(t, '2027-06-12')
+      const fin = planned.filter((p) => p.type !== 'group').map((p) => p.endDate).sort().at(-1)
+      expect(fin).toBe('2027-06-12')
+    }
+  })
+
+  it('garde les durées et les écarts du modèle', () => {
+    const t = TEMPLATES[0]
+    const avant = instantiate(t, '2027-01-01')
+    const apres = instantiateBackward(t, '2027-06-12')
+    const ecart = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86400000
+    for (let i = 0; i < avant.length; i++) {
+      expect(ecart(apres[i].startDate, apres[i].endDate)).toBe(ecart(avant[i].startDate, avant[i].endDate))
+    }
+  })
+
+  it('findTemplate retrouve aussi les modèles perso et l’exemple', () => {
+    expect(findTemplate('mariage')?.name).toBe('Mariage')
+    expect(findTemplate('exemple')).toBeDefined()
   })
 })

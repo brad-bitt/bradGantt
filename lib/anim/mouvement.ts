@@ -58,6 +58,22 @@ function visible(rect: DOMRect): boolean {
   return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight
 }
 
+/**
+ * Amène une ligne dans le champ, VERTICALEMENT seulement. `scrollIntoView` ramenait aussi la
+ * frise à gauche (la colonne des noms est collante, sa position de mise en page est au bord
+ * gauche) : un défilement qui durait encore après coup et fermait le menu qu'on venait d'ouvrir.
+ */
+function allerVers(el: HTMLElement, rect: DOMRect) {
+  let parent = el.parentElement
+  while (parent && !/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) parent = parent.parentElement
+  const haut = parent ? parent.getBoundingClientRect().top : 0
+  const bas = parent ? parent.getBoundingClientRect().bottom : window.innerHeight
+  const ecart = rect.top < haut ? rect.top - haut - 8 : rect.bottom > bas ? rect.bottom - bas + 8 : 0
+  if (ecart === 0) return
+  if (parent) parent.scrollBy({ top: ecart, behavior: 'smooth' })
+  else window.scrollBy({ top: ecart, behavior: 'smooth' })
+}
+
 function entrer(el: HTMLElement, delai = 0) {
   el.animate(
     [
@@ -79,8 +95,8 @@ export const DUREE_SURLIGNAGE = 1600
  */
 function signaler(el: HTMLElement, rect: DOMRect) {
   let delai = 0
-  if (!visible(rect)) {
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  if (rect.height > 0 && !visible(rect)) {
+    allerVers(el, rect)
     delai = 250
   }
   entrer(el, delai)

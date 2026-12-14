@@ -247,6 +247,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          jour_j: string | null
           name: string
           owner_id: string
           ticket_counter: number
@@ -255,6 +256,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          jour_j?: string | null
           name: string
           owner_id: string
           ticket_counter?: number
@@ -263,6 +265,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          jour_j?: string | null
           name?: string
           owner_id?: string
           ticket_counter?: number
@@ -313,6 +316,42 @@ export type Database = {
           },
         ]
       }
+      rappels_envoyes: {
+        Row: {
+          jour: string
+          kind: string
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          jour: string
+          kind: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          jour?: string
+          kind?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rappels_envoyes_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rappels_envoyes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assignee_id: string | null
@@ -321,6 +360,7 @@ export type Database = {
           created_at: string
           end_date: string
           id: string
+          notes: string
           parent_id: string | null
           progress: number
           project_id: string
@@ -337,6 +377,7 @@ export type Database = {
           created_at?: string
           end_date: string
           id?: string
+          notes?: string
           parent_id?: string | null
           progress?: number
           project_id: string
@@ -353,6 +394,7 @@ export type Database = {
           created_at?: string
           end_date?: string
           id?: string
+          notes?: string
           parent_id?: string | null
           progress?: number
           project_id?: string
@@ -453,6 +495,18 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string }
+      claim_due_reminders: {
+        Args: { p_secret: string }
+        Returns: {
+          auth: string
+          created_at: string
+          endpoint: string
+          kind: string
+          p256dh: string
+          payload: Json
+          project_id: string
+        }[]
+      }
       claim_pending_pushes: {
         Args: never
         Returns: {
@@ -472,6 +526,7 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          jour_j: string | null
           name: string
           owner_id: string
           ticket_counter: number
@@ -487,6 +542,14 @@ export type Database = {
       drop_dead_push_subscriptions: {
         Args: { p_endpoints: string[] }
         Returns: undefined
+      }
+      drop_dead_reminder_subscriptions: {
+        Args: { p_endpoints: string[]; p_secret: string }
+        Returns: undefined
+      }
+      duplicate_project: {
+        Args: { p_name: string; p_shift?: number; p_source: string }
+        Returns: string
       }
       find_invitee_profile: {
         Args: { p_email: string; p_project_id: string }

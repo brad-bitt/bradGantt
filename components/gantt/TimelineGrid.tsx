@@ -16,6 +16,8 @@ export function TimelineGrid() {
   const months = monthCells(layout.range, zoom)
   const todayX = dateToX(today, layout.range, zoom)
   const inRange = today >= layout.range.start && today <= layout.range.end
+  const jourJ = useGanttStore((s) => s.jourJ)
+  const jourJInRange = !!jourJ && jourJ >= layout.range.start && jourJ <= layout.range.end
 
   /**
    * Hauteur de la zone de DONNÉES : une ligne sous la dernière tâche, trois au minimum pour
@@ -78,7 +80,17 @@ export function TimelineGrid() {
       {inRange && (
         // Centrée sur la colonne du jour, d'où le décalage d'une demi-colonne moins la moitié
         // de l'épaisseur du trait.
-        <div data-testid="today-line" className="absolute top-0 bottom-0 bg-today" style={{ left: todayX + PX_PER_DAY[zoom] / 2 - 1.5, width: 3 }} />
+        <div data-testid="today-line" className="absolute top-0 bottom-0 bg-ink" style={{ left: todayX + PX_PER_DAY[zoom] / 2 - 1, width: 2 }} />
+      )}
+      {/* Le jour J : la date qui ne bouge pas, en double trait vert (la couleur des jalons
+          d'arrivée), sur toute la hauteur. Le rouge reste au retard, l'or à « actif ». */}
+      {jourJInRange && (
+        <div
+          data-testid="jour-j-line"
+          aria-hidden
+          className="absolute top-0 bottom-0 border-x-2 border-emerald"
+          style={{ left: dateToX(jourJ!, layout.range, zoom) + PX_PER_DAY[zoom] / 2 - 3, width: 6, background: 'color-mix(in srgb, var(--color-emerald) 25%, transparent)' }}
+        />
       )}
       {/* Voile. Posé EN DERNIER, donc par-dessus tout le décor : sous la zone de données, bandes
           de mois, week-ends et trait du jour s'estompent au lieu de disputer l'attention aux

@@ -2,6 +2,8 @@
 import { useState, useTransition } from 'react'
 import { Menu, type MenuEntry } from '@/components/ui/Menu'
 import { RenameProjectDialog } from './RenameProjectDialog'
+import { JourJDialog } from './JourJDialog'
+import { DuplicateProjectDialog } from './DuplicateProjectDialog'
 import { deleteProject, setTicketsEnabled } from '@/app/(app)/(accueil)/projects/actions'
 import { toast } from '@/lib/toast/store'
 import { confirmer } from '@/lib/confirm/store'
@@ -11,6 +13,8 @@ export interface ProjectMenuProps {
   projectId: string
   projectName: string
   ticketsEnabled: boolean
+  /** Le jour J du projet, s'il en a un. */
+  jourJ?: string | null
   /** Vrai dans l'en-tête : la page courante appartient au projet supprimé, il faut en sortir. */
   leaveOnDelete?: boolean
   triggerClassName?: string
@@ -23,8 +27,9 @@ export interface ProjectMenuProps {
  * Le libellé de bascule dit l'action (« Activer » / « Désactiver ») : dans un menu, il n'y a pas
  * d'état enfoncé à lire comme sur l'ancien bouton « Tickets ».
  */
-export function ProjectMenu({ projectId, projectName, ticketsEnabled, leaveOnDelete = false, triggerClassName }: ProjectMenuProps) {
+export function ProjectMenu({ projectId, projectName, ticketsEnabled, jourJ = null, leaveOnDelete = false, triggerClassName }: ProjectMenuProps) {
   const [renaming, setRenaming] = useState(false)
+  const [dialog, setDialog] = useState<'jour-j' | 'dupliquer' | null>(null)
   const [, start] = useTransition()
 
   function toggleTickets() {
@@ -52,6 +57,8 @@ export function ProjectMenu({ projectId, projectName, ticketsEnabled, leaveOnDel
 
   const entries: MenuEntry[] = [
     { id: 'rename', label: 'Renommer', onSelect: () => setRenaming(true) },
+    { id: 'jour-j', label: jourJ ? 'Changer le jour J' : 'Poser un jour J', onSelect: () => setDialog('jour-j') },
+    { id: 'duplicate', label: 'Dupliquer', onSelect: () => setDialog('dupliquer') },
     { id: 'tickets', label: ticketsEnabled ? 'Désactiver les tickets' : 'Activer les tickets', onSelect: toggleTickets },
     { id: 'delete', label: 'Supprimer', danger: true, onSelect: remove },
   ]
@@ -59,6 +66,8 @@ export function ProjectMenu({ projectId, projectName, ticketsEnabled, leaveOnDel
   return (
     <>
       <Menu label="Actions du projet" entries={entries} triggerClassName={triggerClassName} />
+      {dialog === 'jour-j' && <JourJDialog projectId={projectId} current={jourJ} open onClose={() => setDialog(null)} />}
+      {dialog === 'dupliquer' && <DuplicateProjectDialog projectId={projectId} projectName={projectName} open onClose={() => setDialog(null)} />}
       {renaming && <RenameProjectDialog projectId={projectId} currentName={projectName} open onClose={() => setRenaming(false)} />}
     </>
   )

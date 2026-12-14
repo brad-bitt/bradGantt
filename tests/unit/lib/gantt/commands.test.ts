@@ -310,9 +310,10 @@ describe('concurrence : rollback ciblé par événement inverse', () => {
     const { cmd } = setup(repo)
 
     const pendingA = cmd.moveTask('a', 2) // optimiste appliqué, persist en attente (lente)
-    const fastOk = await cmd.moveTask('b', 5) // se termine avant que 'a' échoue
+    // `m` et non `b` : `b` attend `a` (lien a → b), le déplacer de `a` la pousserait aussi.
+    const fastOk = await cmd.moveTask('m', 5) // se termine avant que 'a' échoue
     expect(fastOk).toBe(true)
-    expect(useGanttStore.getState().tasks.b.startDate).toBe('2026-09-06')
+    expect(useGanttStore.getState().tasks.m.startDate).toBe('2026-09-15')
 
     slow.reject(new Error('boom'))
     const slowOk = await pendingA
@@ -320,8 +321,8 @@ describe('concurrence : rollback ciblé par événement inverse', () => {
 
     // 'a' revient à son état d'origine
     expect(useGanttStore.getState().tasks.a.startDate).toBe('2026-09-01')
-    // 'b' n'est PAS effacée par le rollback de 'a' : c'est le cœur du correctif
-    expect(useGanttStore.getState().tasks.b.startDate).toBe('2026-09-06')
+    // 'm' n'est PAS effacé par le rollback de 'a' : c'est le cœur du correctif
+    expect(useGanttStore.getState().tasks.m.startDate).toBe('2026-09-15')
   })
 
   it('une création réussie survit au rollback d\'une commande lente qui échoue', async () => {

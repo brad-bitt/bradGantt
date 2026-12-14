@@ -110,3 +110,24 @@ test('Suppr supprime la tâche sélectionnée après confirmation, Échap désé
   await page.reload()
   await expect(page.locator('[data-task-id]')).toHaveCount(1)
 })
+
+test('déplacer une tâche emmène celle qui l’attend, et le décalage est enregistré', async ({ page }) => {
+  await linkByDrag(page, 'A', 'B')
+  await expect(page.locator('svg [data-dep-id]')).toHaveCount(1)
+
+  // A (J+4 → J+6) glisse de cinq jours : elle finit à J+11, B (J+10) doit partir le lendemain.
+  const a = page.locator('[data-task-id]', { hasText: 'A' }).first()
+  const box = (await a.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 5 * 40, box.y + box.height / 2, { steps: 10 })
+  await page.mouse.up()
+
+  const b = page.locator('[data-task-id]', { hasText: 'B' }).first()
+  await expect(b).toHaveAttribute('title', `B — ${isoInDays(12)} → ${isoInDays(14)}`)
+  await expect(page.getByText('La tâche suivante a été décalée')).toBeVisible()
+  await expect(page.locator('svg [data-conflict]')).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.locator('[data-task-id]', { hasText: 'B' }).first()).toHaveAttribute('title', `B — ${isoInDays(12)} → ${isoInDays(14)}`)
+})

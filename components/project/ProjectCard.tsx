@@ -10,6 +10,8 @@ import { parseDate } from '@/lib/gantt/dates'
 import type { ProjectSummary, SummaryTask } from '@/lib/gantt/summary'
 import type { MiniTask } from '@/lib/gantt/mini'
 import type { Member } from '@/lib/gantt/types'
+import { compteARebours, phraseJourJ } from '@/lib/gantt/jour-j'
+import { cn } from '@/lib/utils'
 
 /** Ce que la carte sait d'une tâche : de quoi la résumer ET la dessiner en vignette. */
 export type CardTask = SummaryTask & MiniTask
@@ -26,6 +28,8 @@ export interface ProjectListItem {
   summary: ProjectSummary
   members: Member[]
   today: string
+  /** Le jour J du projet, s'il en a un. */
+  jourJ?: string | null
 }
 
 /** Trois avatars au plus, puis un compteur : au-delà, la pile déborde de la carte. */
@@ -42,7 +46,12 @@ function short(iso: string) {
  * d'avancement (`relative`, plus loin dans le DOM) ; ce qui doit rester cliquable pour soi
  * (le menu, le lien Tickets) est posé AU-DESSUS, en `relative z-10`.
  */
-export function ProjectCard({ project }: { project: ProjectListItem }) {
+export function ProjectCard({ project, pinned, onTogglePin }: {
+  project: ProjectListItem
+  /** Épinglé en tête de liste (préférence de l'appareil). Sans `onTogglePin`, pas de bouton. */
+  pinned?: boolean
+  onTogglePin?: () => void
+}) {
   const { summary, members, tasks, today } = project
   const base = `/projects/${project.id}`
   const empty = summary.taskCount === 0 && summary.milestoneCount === 0
@@ -75,18 +84,41 @@ export function ProjectCard({ project }: { project: ProjectListItem }) {
           {project.name}
         </Link>
         <div className="relative z-10 flex shrink-0 items-center gap-1">
+          {onTogglePin && (
+            <button
+              type="button"
+              aria-pressed={!!pinned}
+              aria-label={pinned ? `Désépingler ${project.name}` : `Épingler ${project.name}`}
+              title={pinned ? 'Désépingler' : 'Épingler en tête'}
+              onClick={onTogglePin}
+              className={cn(
+                'flex size-8 items-center justify-center rounded-control text-base focus-ring hover:bg-ink/5',
+                pinned ? 'text-ink' : 'text-ink-soft opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 touch:opacity-100',
+              )}
+            >
+              <span aria-hidden>{pinned ? '★' : '☆'}</span>
+            </button>
+          )}
           <Badge color={ROLE_BADGE[project.role]}>{ROLE_LABELS[project.role]}</Badge>
           {project.role === 'owner' && (
             <ProjectMenu
               projectId={project.id}
               projectName={project.name}
               ticketsEnabled={project.ticketsEnabled}
+              jourJ={project.jourJ ?? null}
               // Révélé au survol de la carte, au focus, menu ouvert, et toujours au doigt.
               triggerClassName="opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 touch:opacity-100"
             />
           )}
         </div>
       </div>
+
+      {project.jourJ && (
+        <p className="flex items-baseline gap-2 text-sm">
+          <span className="rounded-full bg-emerald/25 px-2 py-0.5 font-mono font-medium">{compteARebours(project.jourJ, today)}</span>
+          <span className="text-ink-soft">Jour J {phraseJourJ(project.jourJ, today)}</span>
+        </p>
+      )}
 
       {/* La vignette d'abord : c'est l'image du projet, elle se reconnaît avant de se lire. */}
       {empty || !summary.range ? <MiniGanttPlaceholder /> : <MiniGantt tasks={tasks} range={summary.range} today={today} />}

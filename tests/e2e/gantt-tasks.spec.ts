@@ -49,7 +49,7 @@ test('créer, éditer puis supprimer une tâche', async ({ page }) => {
   await bar.dblclick()
   const edit = page.getByRole('dialog', { name: 'Modifier la tâche' })
   await edit.getByLabel('Titre').fill('Maquettes v2')
-  await edit.getByLabel('Avancement').fill('40')
+  await edit.getByRole('slider', { name: 'Avancement' }).fill('40')
   await edit.getByRole('button', { name: 'Enregistrer' }).click()
 
   const renamed = page.locator('[data-task-id]', { hasText: 'Maquettes v2' })
@@ -130,6 +130,7 @@ test('un groupe s\'édite depuis la sidebar et sa suppression emporte ses tâche
   await page.getByRole('button', { name: '+ Tâche' }).click()
   const nouvelle = page.getByRole('dialog', { name: 'Nouvelle tâche' })
   await nouvelle.getByLabel('Titre').fill('Atelier')
+  await nouvelle.getByText('Plus de réglages').click()
   await nouvelle.getByLabel('Groupe').selectOption({ label: 'Phase 1' })
   await nouvelle.getByRole('button', { name: 'Créer' }).click()
   await expect(page.locator('[data-row-task-id]')).toHaveCount(2)

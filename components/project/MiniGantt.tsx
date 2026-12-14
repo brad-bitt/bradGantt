@@ -30,7 +30,7 @@ export function MiniGantt({ tasks, range, today }: { tasks: MiniTask[]; range: R
       <div className="absolute inset-0 flex">
         {[0, 1, 2, 3].map((i) => <span key={i} className={i % 2 === 1 ? 'flex-1 bg-surface' : 'flex-1'} />)}
       </div>
-      {todayLeft !== null && <span className="absolute inset-y-0 w-[2px] bg-today" style={{ left: `${todayLeft}%` }} />}
+      {todayLeft !== null && <span className="absolute inset-y-0 w-[2px] bg-ink" style={{ left: `${todayLeft}%` }} />}
       {bars.map((b, i) =>
         b.milestone ? (
           <span

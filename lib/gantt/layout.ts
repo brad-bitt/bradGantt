@@ -1,6 +1,6 @@
 import type { DragState, GanttData, Range, Rect, Row, Task, Zoom } from './types'
 import { ROW_HEIGHT, barRect, computeRange, extendRangeToWidth, timelineWidth } from './geometry'
-import { buildRows, groupBounds, resizeDates, shiftDates } from './scheduling'
+import { buildRows, groupBounds, pushSuccessors, resizeDates, shiftDates } from './scheduling'
 
 export interface Layout {
   rows: Row[]
@@ -28,6 +28,8 @@ export function computeLayout(
   zoom: Zoom,
   today: string,
   minTimelineWidth = 0,
+  /** Le jour J du projet : la frise s'étend jusqu'à lui pour pouvoir le marquer. */
+  jourJ: string | null = null,
 ): Layout {
   const tasks = Object.values(data.tasks)
   const effective: Record<string, Task> = {}
@@ -53,6 +55,14 @@ export function computeLayout(
     effective[t.id] = { ...t, ...dates }
   }
 
+  // Pendant un déplacement, les tâches qui attendent celle qu'on tient suivent déjà à l'écran :
+  // on voit ce que le geste va décaler avant de relâcher. Même règle que la commande.
+  if (drag && 'taskId' in drag && drag.mode !== 'reorder' && drag.deltaDays !== 0 && effective[drag.taskId]) {
+    const d = effective[drag.taskId]
+    const pushed = pushSuccessors(data.tasks, Object.values(data.dependencies), { [drag.taskId]: { startDate: d.startDate, endDate: d.endDate } })
+    for (const [id, dates] of Object.entries(pushed)) effective[id] = { ...effective[id], ...dates }
+  }
+
   for (const g of tasks) {
     if (g.type !== 'group') continue
     const childIds = childrenIndex.get(g.id) || []
@@ -63,7 +73,8 @@ export function computeLayout(
 
   // La plage ignore les dates stockées des groupes non vides (elles ne sont pas affichées)
   const forRange = Object.values(effective).filter((t) => t.type !== 'group' || !childrenIndex.has(t.id))
-  const range = extendRangeToWidth(computeRange(forRange, today), zoom, minTimelineWidth)
+  const dated = jourJ ? [...forRange, { startDate: jourJ, endDate: jourJ }] : forRange
+  const range = extendRangeToWidth(computeRange(dated, today), zoom, minTimelineWidth)
   const rows = buildRows(Object.values(effective), childrenIndex)
   const rects: Record<string, Rect> = {}
   for (const row of rows) rects[row.task.id] = barRect(row.task, row.index, range, zoom)

@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
@@ -129,7 +130,8 @@ function Menu({ menu, onClose }: { menu: Exclude<ContextMenuState, null>; onClos
       x: Math.max(EDGE, Math.min(menu.x, window.innerWidth - width - EDGE)),
       y: Math.max(EDGE, Math.min(menu.y, window.innerHeight - height - EDGE)),
     })
-    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    // `preventScroll` : le focus ne doit jamais faire défiler la frise — un défilement ferme le menu.
+    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true })
   }, [menu.x, menu.y])
 
   useEffect(() => {
@@ -141,17 +143,22 @@ function Menu({ menu, onClose }: { menu: Exclude<ContextMenuState, null>; onClos
       const list = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
       if (list.length === 0) return
       const i = list.indexOf(document.activeElement as HTMLElement)
-      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus() }
-      if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus() }
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus({ preventScroll: true }) }
+      if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus({ preventScroll: true }) }
     }
     window.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('keydown', onKey, true)
-    window.addEventListener('scroll', onClose, true)
+    // Le GESTE de défilement ferme le menu (molette, doigt), pas l'événement `scroll` : le
+    // navigateur fait parfois défiler la frise de lui-même à l'ouverture, et le menu se
+    // refermait aussitôt, avant même qu'on ait pu choisir.
+    window.addEventListener('wheel', onClose, { capture: true, passive: true })
+    window.addEventListener('touchmove', onClose, { capture: true, passive: true })
     window.addEventListener('resize', onClose)
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true)
       window.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('scroll', onClose, true)
+      window.removeEventListener('wheel', onClose, true)
+      window.removeEventListener('touchmove', onClose, true)
       window.removeEventListener('resize', onClose)
     }
   }, [onClose])
@@ -171,7 +178,9 @@ function Menu({ menu, onClose }: { menu: Exclude<ContextMenuState, null>; onClos
 
   if (items.length === 0) return null
 
-  return (
+  // Par un portail dans `body` : un ancêtre animé (transform) ferait du `fixed` une position
+  // relative à lui, et le focus du premier item ferait alors défiler la frise.
+  return createPortal(
     <div
       ref={ref}
       role="menu"
@@ -198,6 +207,7 @@ function Menu({ menu, onClose }: { menu: Exclude<ContextMenuState, null>; onClos
           {item.label}
         </button>
       ))}
-    </div>
+    </div>,
+    document.body,
   )
 }

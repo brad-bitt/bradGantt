@@ -51,6 +51,24 @@ export function buildPushMessage(n: PendingPush): PushMessage | null {
       const role = ROLE[String(n.payload.role)] ?? 'membre'
       return { title: project, body: `${who} t'a ajouté au projet (${role})`, url: base, tag: `${n.project_id}:membres`, timestamp }
     }
+    // Les rappels du matin (`claim_due_reminders`) : pas d'auteur, c'est l'agenda qui parle.
+    case 'debut': {
+      const title = str(n.payload.title) ?? 'Une tâche'
+      return { title: project, body: `Demain, tu commences « ${title} »`, url: base, tag: `${n.project_id}:rappel`, timestamp }
+    }
+    case 'fin': {
+      const title = str(n.payload.title) ?? 'Une tâche'
+      return { title: project, body: `« ${title} » doit être finie aujourd'hui`, url: base, tag: `${n.project_id}:rappel`, timestamp }
+    }
+    case 'jalon': {
+      const title = str(n.payload.title) ?? 'Un jalon'
+      return { title: project, body: `Demain : ${title}`, url: base, tag: `${n.project_id}:rappel`, timestamp }
+    }
+    case 'jour_j': {
+      const jours = Number(n.payload.jours)
+      const body = jours === 1 ? 'Le jour J, c’est demain' : `Jour J dans ${jours} jours`
+      return { title: project, body, url: base, tag: `${n.project_id}:jour-j`, timestamp }
+    }
     default:
       return null
   }

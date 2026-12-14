@@ -228,3 +228,29 @@ export function initialScrollLeft(todayX: number, viewportWidth: number, sidebar
   const visible = Math.max(viewportWidth - sidebarWidth, 0)
   return Math.max(0, todayX - visible / 4)
 }
+
+let measureCtx: CanvasRenderingContext2D | null | undefined
+/**
+ * Largeur d'un titre de barre (14 px, graisse 500, police d'interface), en pixels. Mesurée par
+ * un canvas quand il y en a un ; sinon (jsdom, rendu serveur), estimée à 7,4 px par caractère.
+ */
+export function labelWidth(text: string): number {
+  if (measureCtx === undefined) {
+    try {
+      measureCtx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+    } catch { measureCtx = null }
+    if (measureCtx) {
+      const family = getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif'
+      measureCtx.font = `500 14px ${family}`
+    }
+  }
+  return measureCtx ? measureCtx.measureText(text).width : text.length * 7.4
+}
+
+/**
+ * Le titre tient-il DANS la barre (marges de 8 px et liseré de 4 px compris) ? Sinon il se pose
+ * à droite de la barre, comme celui d'un jalon : un titre coupé à trois lettres ne dit rien.
+ */
+export function labelFitsInside(text: string, barWidth: number): boolean {
+  return labelWidth(text) + 20 <= barWidth
+}

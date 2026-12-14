@@ -3,7 +3,7 @@ import type { GanttState } from './store'
 import type { GanttRepository } from './repository'
 import type { GanttEvent } from './events'
 import type { Task, TaskType } from './types'
-import { checkLink, LINK_ERRORS, nextSortOrder, planInsertAfter, reorderSiblings, resizeDates, shiftDates, siblingsOf } from './scheduling'
+import { checkLink, LINK_ERRORS, nextSortOrder, planInsertAfter, pushSuccessors, reorderSiblings, resizeDates, shiftDates, siblingsOf } from './scheduling'
 import { nextColor } from './palette'
 import { createRunner } from '@/lib/optimistic/run'
 
@@ -47,6 +47,8 @@ export interface CommandDeps {
   store: StoreApi<GanttState>
   repo: GanttRepository
   notify: (message: string) => void
+  /** Message neutre (« 2 tâches suivantes décalées »). Par défaut, rien. */
+  inform?: (message: string) => void
   newId?: () => string
   now?: () => string
   /** Voir `RunnerDeps.animate`. */
@@ -55,7 +57,7 @@ export interface CommandDeps {
 
 type TaskPatch = Partial<Omit<Task, 'id' | 'projectId'>>
 
-export function createCommands({ store, repo, notify, newId = () => crypto.randomUUID(), now = () => new Date().toISOString(), animate }: CommandDeps): GanttCommands {
+export function createCommands({ store, repo, notify, inform = () => {}, newId = () => crypto.randomUUID(), now = () => new Date().toISOString(), animate }: CommandDeps): GanttCommands {
   const run = createRunner<GanttEvent>({ store, notify, errorMessage: PERSIST_ERROR, animate })
 
   const allTasks = () => Object.values(store.getState().tasks)
@@ -74,6 +76,36 @@ export function createCommands({ store, repo, notify, newId = () => crypto.rando
       forward: { type: 'task.updated', taskId, patch },
       inverse: [{ type: 'task.updated', taskId, patch: inversePatch as TaskPatch }],
     }
+  }
+
+  /**
+   * Change les dates d'une tâche ET décale les tâches qui l'attendent (`pushSuccessors`), en un
+   * seul geste : un seul retour arrière si l'écriture échoue. Les suivantes sont écrites après
+   * la tâche, une à une.
+   */
+  function updateWithPush(taskId: string, patch: TaskPatch): Promise<boolean> {
+    const built = buildUpdate(taskId, patch)
+    if (!built) return Promise.resolve(false)
+    const s = store.getState()
+    const t = s.tasks[taskId]
+    const pushed = patch.startDate !== undefined || patch.endDate !== undefined
+      ? pushSuccessors(s.tasks, allDeps(), { [taskId]: { startDate: patch.startDate ?? t.startDate, endDate: patch.endDate ?? t.endDate } })
+      : {}
+    const forward: GanttEvent[] = [built.forward]
+    const inverse: GanttEvent[] = [...built.inverse]
+    for (const [id, dates] of Object.entries(pushed)) {
+      const b = buildUpdate(id, dates)!
+      forward.push(b.forward)
+      inverse.push(...b.inverse)
+    }
+    const n = Object.keys(pushed).length
+    return run(forward, inverse, async () => {
+      await repo.updateTask(taskId, patch)
+      for (const [id, dates] of Object.entries(pushed)) await repo.updateTask(id, dates)
+    }).then((ok) => {
+      if (ok && n > 0) inform(n === 1 ? 'La tâche suivante a été décalée' : `${n} tâches suivantes ont été décalées`)
+      return ok
+    })
   }
 
   // Objet nommé et non littéral retourné à la volée : `duplicateTask` appelle `createTask`, et
@@ -147,17 +179,14 @@ export function createCommands({ store, repo, notify, newId = () => crypto.rando
 
     updateTask(taskId, patch) {
       if (Object.keys(patch).length === 0) return Promise.resolve(false)
-      const built = buildUpdate(taskId, patch)
-      if (!built) return Promise.resolve(false)
-      return run(built.forward, built.inverse, () => repo.updateTask(taskId, patch))
+      if (!store.getState().tasks[taskId]) return Promise.resolve(false)
+      return updateWithPush(taskId, patch)
     },
 
     moveTask(taskId, deltaDays) {
       const t = store.getState().tasks[taskId]
       if (!t || t.type === 'group' || deltaDays === 0) return Promise.resolve(false)
-      const patch = shiftDates(t, deltaDays)
-      const built = buildUpdate(taskId, patch)!
-      return run(built.forward, built.inverse, () => repo.updateTask(taskId, patch))
+      return updateWithPush(taskId, shiftDates(t, deltaDays))
     },
 
     resizeTask(taskId, edge, deltaDays) {
@@ -165,8 +194,7 @@ export function createCommands({ store, repo, notify, newId = () => crypto.rando
       if (!t || t.type !== 'task' || deltaDays === 0) return Promise.resolve(false)
       const patch = resizeDates(t, edge, deltaDays)
       if (patch.startDate === t.startDate && patch.endDate === t.endDate) return Promise.resolve(false)
-      const built = buildUpdate(taskId, patch)!
-      return run(built.forward, built.inverse, () => repo.updateTask(taskId, patch))
+      return updateWithPush(taskId, patch)
     },
 
     deleteTask(taskId) {

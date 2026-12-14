@@ -11,6 +11,8 @@ export function TimelineHeader() {
   const months = monthCells(layout.range, zoom)
   const subs = subCells(layout.range, zoom)
   const todayInRange = today >= layout.range.start && today <= layout.range.end
+  const jourJ = useGanttStore((s) => s.jourJ)
+  const jourJInRange = !!jourJ && jourJ >= layout.range.start && jourJ <= layout.range.end
   const todayX = dateToX(today, layout.range, zoom) + PX_PER_DAY[zoom] / 2 - 1.5
   return (
     <div className="relative border-b border-line bg-surface" style={{ width: layout.width, height: '100%' }}>
@@ -40,8 +42,16 @@ export function TimelineHeader() {
       ))}
       {/* La ligne du jour s'arrête désormais avec la grille ; ce talon la prolonge dans l'en-tête,
           qui reste collé en haut. Après un défilement vertical, c'est lui qui dit où l'on est. */}
+      {jourJInRange && (
+        <span
+          className="absolute bottom-0.5 z-10 -translate-x-1/2 rounded-full bg-emerald px-1.5 font-mono text-xs font-medium text-black/80"
+          style={{ left: dateToX(jourJ!, layout.range, zoom) + PX_PER_DAY[zoom] / 2 }}
+        >
+          Jour J
+        </span>
+      )}
       {todayInRange && (
-        <div className="absolute bottom-0 z-10 bg-today" style={{ left: todayX, width: 3, height: 14 }} aria-hidden />
+        <div className="absolute bottom-0 z-10 bg-ink" style={{ left: todayX + 0.5, width: 2, height: 14 }} aria-hidden />
       )}
     </div>
   )

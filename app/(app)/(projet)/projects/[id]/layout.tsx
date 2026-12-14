@@ -23,7 +23,7 @@ export default async function ProjectLayout({ children, params }: {
   // donnent tous deux zéro ligne, donc la même 404 — volontairement indistinguables.
   const { data: project, error } = await supabase
     .from('projects')
-    .select('id, name, tickets_enabled, memberships(user_id, role, profiles(display_name, email, avatar_url, color))')
+    .select('*, memberships(user_id, role, profiles(display_name, email, avatar_url, color))')
     .eq('id', id)
     .maybeSingle()
 
@@ -47,6 +47,7 @@ export default async function ProjectLayout({ children, params }: {
         projectId={project.id}
         projectName={project.name}
         ticketsEnabled={project.tickets_enabled}
+        jourJ={(project as { jour_j?: string | null }).jour_j ?? null}
         myRole={myRole}
         members={rowsToMembers(project.memberships)}
       />

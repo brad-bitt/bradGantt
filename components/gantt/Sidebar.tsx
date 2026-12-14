@@ -5,7 +5,7 @@ import { useGanttView } from './GanttView'
 import { SidebarRow } from './SidebarRow'
 
 export function Sidebar() {
-  const { layout, canEdit, reorder, sidebarWidth, compact } = useGanttView()
+  const { layout, canEdit, reorder, sidebarWidth, compact, setSidebarWidth } = useGanttView()
   const openEditor = useGanttStore((s) => s.openEditor)
   return (
     // Le suivi et le relâchement du geste sont écoutés ICI, pas sur la poignée : dès le premier
@@ -21,6 +21,7 @@ export function Sidebar() {
       onPointerCancel={reorder.onPointerUp}
     >
       {layout.rows.map((row) => <SidebarRow key={row.task.id} row={row} />)}
+      {!compact && setSidebarWidth && <ResizeHandle width={sidebarWidth} onChange={setSidebarWidth} />}
       {/* Ligne fantôme. Elle prolonge la liste d'un cran au lieu de la laisser s'arrêter net sur
           le vide, et offre le point d'entrée qui manquait en bas de liste : jusqu'ici, ajouter
           une tâche imposait de remonter à la barre d'outils. Elle est en pointillé et en encre
@@ -38,5 +39,42 @@ export function Sidebar() {
         </button>
       )}
     </div>
+  )
+}
+
+/**
+ * Bord droit de la colonne des tâches : on le tire pour lire des titres longs. Double-clic : la
+ * largeur par défaut. Au clavier, les flèches l'élargissent ou la resserrent de 20 px.
+ */
+function ResizeHandle({ width, onChange }: { width: number; onChange: (w: number | null) => void }) {
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Largeur de la colonne des tâches"
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Tirer pour élargir · double-clic : largeur d’origine"
+      data-testid="sidebar-resize"
+      className="absolute inset-y-0 -right-1 z-30 w-2 cursor-col-resize touch-none hover:bg-accent/60 focus-visible:bg-accent focus-ring"
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        e.preventDefault()
+        const startX = e.clientX
+        const start = width
+        const el = e.currentTarget
+        el.setPointerCapture?.(e.pointerId)
+        const move = (ev: PointerEvent) => onChange(start + ev.clientX - startX)
+        const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
+        el.addEventListener('pointermove', move)
+        el.addEventListener('pointerup', up)
+        el.addEventListener('pointercancel', up)
+      }}
+      onDoubleClick={() => onChange(null)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); onChange(width + 20) }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); onChange(width - 20) }
+      }}
+    />
   )
 }
