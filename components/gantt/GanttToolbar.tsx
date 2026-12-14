@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/Menu'
 import { ZoomControls } from './ZoomControls'
+import { MenuAide } from '@/components/guide/AideProjet'
 
 /**
  * Barre d'outils de VUE. Nom du projet, rôle, membres et lien Tickets sont dans l'en-tête ; ne
@@ -27,6 +28,7 @@ export function GanttToolbar() {
       <Button size="sm" variant="secondary" className="max-sm:hidden" onClick={() => scrollToDate(today)}>
         Aujourd&apos;hui
       </Button>
+      <MenuAide />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {canEdit ? (
           <>

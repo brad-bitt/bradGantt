@@ -1,7 +1,7 @@
 'use client'
 import { useGanttStore } from './store'
 import { getGanttCommands } from './client-commands'
-import { findTemplate, instantiate } from './templates'
+import { findTemplate, instantiate, instantiateBackward } from './templates'
 
 /**
  * Applique un modèle au projet courant : crée ses lignes une à une, dans l'ordre du modèle,
@@ -16,14 +16,16 @@ import { findTemplate, instantiate } from './templates'
  * En cas d'échec, on s'arrête : les lignes déjà créées restent (elles sont en base), le toast
  * de la commande a dit ce qui s'est passé, et l'utilisateur voit exactement ce qui existe.
  */
-export async function applyTemplate(templateId: string): Promise<boolean> {
+/** `jourJ` : si donné, le modèle est posé à rebours pour finir ce jour-là (rétroplanning). */
+export async function applyTemplate(templateId: string, jourJ?: string): Promise<boolean> {
   const template = findTemplate(templateId)
   if (!template) return false
   const today = useGanttStore.getState().today
   const cmd = getGanttCommands()
   const ids = new Map<string, string>()
 
-  for (const item of instantiate(template, today)) {
+  const planned = jourJ ? instantiateBackward(template, jourJ) : instantiate(template, today)
+  for (const item of planned) {
     const created = await cmd.createTask({
       title: item.title,
       type: item.type,

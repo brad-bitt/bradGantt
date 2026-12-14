@@ -7,6 +7,7 @@ import { GanttSummary } from './GanttSummary'
 import { RotateHint } from './RotateHint'
 import { ContextMenu } from './ContextMenu'
 import { TaskEditor } from './TaskEditor'
+import { Astuces, FenetresAide } from '@/components/guide/AideProjet'
 
 export function GanttPage({ payload }: { payload: HydratePayload }) {
   const hydrate = useGanttStore((s) => s.hydrate)
@@ -28,6 +29,8 @@ export function GanttPage({ payload }: { payload: HydratePayload }) {
       <GanttSummary />
       <TaskEditor />
       <ContextMenu />
+      <FenetresAide />
+      <Astuces />
     </div>
   )
 }

@@ -158,3 +158,28 @@
   .anim-presse:active { transform: scale(0.97); }
   .anim-presse { transition: transform 120ms ease-out, background-color 150ms, border-color 150ms, color 150ms; }
 }
+
+/* ===== Guide « Le Gantt en 1 minute » =====
+   Les scènes de `components/guide/Scenes.tsx`. Leur état de base est déjà la bonne image : sans
+   mouvement, elles restent justes. */
+@keyframes guide-allonge { 0%, 15% { width: 200px } 45%, 70% { width: 280px } 100% { width: 200px } }
+@keyframes guide-allonge-fin { 0%, 15% { transform: none } 45%, 70% { transform: translateX(80px) } 100% { transform: none } }
+@keyframes guide-entre { 0%, 10% { opacity: 0; transform: translateY(8px) } 30%, 100% { opacity: 1; transform: none } }
+@keyframes guide-pulse { 0%, 60%, 100% { transform: rotate(45deg) scale(1) } 75% { transform: rotate(45deg) scale(1.35) } }
+@keyframes guide-a { 0%, 20% { width: 140px } 50%, 75% { width: 200px } 100% { width: 140px } }
+@keyframes guide-b { 0%, 20% { transform: none } 50%, 75% { transform: translateX(60px) } 100% { transform: none } }
+@keyframes guide-retard { 0%, 50%, 100% { box-shadow: none } 70% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger) 25%, transparent) } }
+@keyframes guide-carte { from { opacity: 0; transform: translateY(12px) } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-allonge { animation: guide-allonge 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .guide-allonge-fin { animation: guide-allonge-fin 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .guide-entre { animation: guide-entre 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+  .guide-entre-2 { animation-delay: 250ms; }
+  .guide-pulse { animation: guide-pulse 2.4s ease-in-out infinite; }
+  .guide-a { animation: guide-a 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  /* La flèche suit le bout de A : son tracé glisse avec B. */
+  .guide-b, .guide-fleche { animation: guide-b 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .guide-retard { animation: guide-retard 2.4s ease-in-out infinite; }
+  .anim-astuce { animation: guide-carte 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
