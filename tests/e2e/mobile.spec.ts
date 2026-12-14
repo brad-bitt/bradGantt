@@ -47,10 +47,18 @@ test('la liste et la connexion tiennent dans la largeur du téléphone', async (
   await expect(page.getByTestId('projects-summary')).toBeVisible()
 })
 
-test('le diagramme se lit en portrait : sidebar réduite, aujourd’hui visible, commandes au toucher', async ({ page }) => {
+test('en portrait, le projet s’ouvre en liste ; la frise reste à un geste', async ({ page }) => {
   await loginAs(page, 'alice')
   await page.goto(DEMO)
 
+  // La liste par défaut sur un téléphone : « qu'est-ce que je fais cette semaine ? ».
+  const liste = page.getByTestId('gantt-liste')
+  await expect(liste).toBeVisible()
+  await expect(liste.getByRole('heading', { name: 'Cette semaine' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+
+  await page.getByRole('group', { name: 'Vue' }).getByRole('button', { name: 'Frise' }).click()
+  await expect(liste).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
   // La sidebar laisse plus de la moitié de l'écran à la frise.
@@ -62,18 +70,14 @@ test('le diagramme se lit en portrait : sidebar réduite, aujourd’hui visible,
   expect(today.x).toBeGreaterThan(sidebar.width)
   expect(today.x).toBeLessThan(390)
 
-  // Sans survol possible, les commandes de ligne sont visibles d'emblée — par l'opacité, la
-  // seule chose qui change entre bureau et toucher.
-  const after = page.locator('[data-row-task-id]', { hasText: 'Ateliers' }).getByRole('button', { name: 'Ajouter après « Ateliers »' })
-  await expect(after).toHaveCSS('opacity', '1')
+  // Sur un téléphone, une ligne ne garde que « ⋯ », visible sans survol.
+  const actions = page.locator('[data-row-task-id]', { hasText: 'Ateliers' }).getByRole('button', { name: /Actions/ })
+  await expect(actions).toHaveCSS('opacity', '1')
 
-  // Le conseil de rotation s'affiche en portrait et se ferme pour la session.
-  const hint = page.getByTestId('rotate-hint')
-  await expect(hint).toBeVisible()
-  await hint.getByRole('button', { name: 'Fermer ce conseil' }).click()
-  await expect(hint).toHaveCount(0)
+  // Le choix est retenu sur l'appareil.
   await page.reload()
-  await expect(page.getByTestId('rotate-hint')).toHaveCount(0)
+  await expect(page.getByTestId('gantt-sidebar')).toBeVisible()
+  await expect(page.getByTestId('gantt-liste')).toHaveCount(0)
 })
 
 test('en paysage, le diagramme retrouve sa mise en page de bureau', async ({ page }) => {
@@ -83,8 +87,6 @@ test('en paysage, le diagramme retrouve sa mise en page de bureau', async ({ pag
 
   const sidebar = (await page.getByTestId('gantt-sidebar').boundingBox())!
   expect(sidebar.width).toBe(300)
-  // Le conseil est dans le document (il ne dépend que d'une media query CSS), mais invisible.
-  await expect(page.getByTestId('rotate-hint')).toBeHidden()
   // La barre de synthèse s'efface sur une fenêtre basse : la place va au diagramme.
   await expect(page.getByTestId('gantt-summary')).toBeHidden()
   // Trois lignes au moins restent visibles sous l'en-tête et la barre d'outils.

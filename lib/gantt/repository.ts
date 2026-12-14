@@ -26,6 +26,7 @@ export function rowToTask(row: Tables<'tasks'>): Task {
     sortOrder: row.sort_order,
     collapsed: row.collapsed,
     updatedAt: row.updated_at,
+    ...(typeof (row as { notes?: unknown }).notes === 'string' ? { notes: (row as { notes: string }).notes } : {}),
   }
 }
 
@@ -47,6 +48,8 @@ export function taskToRow(t: Task): TablesInsert<'tasks'> {
     assignee_id: t.assigneeId,
     sort_order: t.sortOrder,
     collapsed: t.collapsed,
+    // Envoyées seulement si remplies : une base pas encore migrée accepte la tâche.
+    ...(t.notes ? { notes: t.notes } : {}),
   }
 }
 
@@ -61,6 +64,7 @@ const COLUMN: { [K in keyof Task]?: keyof TablesUpdate<'tasks'> } = {
   assigneeId: 'assignee_id',
   sortOrder: 'sort_order',
   collapsed: 'collapsed',
+  notes: 'notes' as keyof TablesUpdate<'tasks'>,
 }
 
 export function patchToRow(patch: Partial<Task>): TablesUpdate<'tasks'> {

@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Menu } from '@/components/ui/Menu'
 import { ZoomControls } from './ZoomControls'
+import { ChoixVue } from './ChoixVue'
+import { useVue } from '@/lib/gantt/vue'
 import { MenuAide } from '@/components/guide/AideProjet'
 
 /**
@@ -17,17 +19,21 @@ export function GanttToolbar() {
   const openEditor = useGanttStore((s) => s.openEditor)
   const today = useGanttStore((s) => s.today)
   const scrollToDate = useGanttStore((s) => s.scrollToDate)
+  const frise = useVue() === 'frise'
   const create = (type: TaskType) => openEditor({ mode: 'create', parentId: null, type })
 
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:gap-3 sm:px-6 short:py-1">
-      <ZoomControls />
+      <ChoixVue />
+      {frise && <ZoomControls />}
       {/* Sur téléphone, la barre ne garde que J / S / M et « + » : « Aujourd'hui » n'y tient pas.
           `max-sm:hidden` et non `hidden sm:inline-flex` : le `inline-flex` de base du Button est
           émis après `hidden` et l'emporterait, le bouton resterait visible. */}
-      <Button size="sm" variant="secondary" className="max-sm:hidden" onClick={() => scrollToDate(today)}>
-        Aujourd&apos;hui
-      </Button>
+      {frise && (
+        <Button size="sm" variant="secondary" className="max-sm:hidden" onClick={() => scrollToDate(today)}>
+          Aujourd&apos;hui
+        </Button>
+      )}
       <MenuAide />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {canEdit ? (

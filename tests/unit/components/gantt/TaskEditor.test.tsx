@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskEditor } from '@/components/gantt/TaskEditor'
 import { useGanttStore } from '@/lib/gantt/store'
@@ -252,7 +252,7 @@ describe('TaskEditor : modification', () => {
     expect(screen.getByLabelText('Titre')).toHaveValue('Cadrage')
     expect(screen.getByLabelText('Début')).toHaveValue('2026-09-10')
     expect(screen.getByLabelText('Fin')).toHaveValue('2026-09-12')
-    expect(screen.getByLabelText('Avancement')).toHaveValue(20)
+    expect(screen.getByLabelText('Avancement')).toHaveValue('20')
     expect(screen.getByRole('button', { name: 'bleu' })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -321,42 +321,44 @@ describe('TaskEditor : suppression', () => {
 })
 
 describe('TaskEditor : pertes de donnée silencieuses', () => {
-  it('un avancement vidé pour être retapé n\'écrit pas 0 %', async () => {
-    const t = makeTask({ id: 't1', title: 'Ateliers', progress: 30 })
-    hydrate([t])
-    render(<TaskEditor />)
-    open({ mode: 'edit', taskId: 't1' })
-
-    // L'utilisateur vide le champ pour saisir une nouvelle valeur, puis enregistre sans avoir
-    // retapé. Avec la conversion à la frappe (`Number('') === 0`), le patch envoyé était
-    // `{ progress: 0 }` : une perte de donnée, sans le moindre message.
-    await userEvent.clear(screen.getByLabelText('Avancement'))
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
-
-    expect(updateTask).not.toHaveBeenCalled()
-    expect(within(screen.getByRole('dialog')).getByRole('alert'))
-      .toHaveTextContent('L\'avancement doit être un nombre entre 0 et 100')
-    expect(useGanttStore.getState().editor).not.toBeNull()
-  })
-
-  it('un avancement hors bornes est refusé au lieu d\'être écrêté en silence', async () => {
+  it('l’avancement se règle au curseur et se choisit par paliers, envoyé en nombre', async () => {
     hydrate([makeTask({ id: 't1', progress: 30 })])
     render(<TaskEditor />)
     open({ mode: 'edit', taskId: 't1' })
-    await userEvent.clear(screen.getByLabelText('Avancement'))
-    await userEvent.type(screen.getByLabelText('Avancement'), '250')
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
-    expect(updateTask).not.toHaveBeenCalled()
-  })
-
-  it('un avancement valide passe et n\'est envoyé qu\'en nombre', async () => {
-    hydrate([makeTask({ id: 't1', progress: 30 })])
-    render(<TaskEditor />)
-    open({ mode: 'edit', taskId: 't1' })
-    await userEvent.clear(screen.getByLabelText('Avancement'))
-    await userEvent.type(screen.getByLabelText('Avancement'), '75')
+    fireEvent.change(screen.getByLabelText('Avancement'), { target: { value: '45' } })
+    expect(screen.getByText('45 %')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '75 %' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(updateTask).toHaveBeenCalledWith('t1', { progress: 75 })
+  })
+
+  it('la durée se lit et déplace la fin ; déplacer le début garde la durée', async () => {
+    hydrate([makeTask({ id: 't1', startDate: '2026-09-01', endDate: '2026-09-05' })])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    expect(screen.getByLabelText('Durée, en jours')).toHaveValue(5)
+    fireEvent.change(screen.getByLabelText('Durée, en jours'), { target: { value: '12' } })
+    expect(screen.getByLabelText('Fin')).toHaveValue('2026-09-12')
+    fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-09-10' } })
+    expect(screen.getByLabelText('Fin')).toHaveValue('2026-09-21')
+  })
+
+  it('les notes s’enregistrent, et ne s’envoient pas si on n’y a pas touché', async () => {
+    hydrate([makeTask({ id: 't1', title: 'A' })])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    await userEvent.type(screen.getByLabelText('Titre'), 'b')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { title: 'Ab' })
+  })
+
+  it('les notes tapées partent avec la tâche', async () => {
+    hydrate([makeTask({ id: 't1' })])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    await userEvent.type(screen.getByLabelText('Notes'), 'Code 1234')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { notes: 'Code 1234' })
   })
 
   it('convertir une tâche en jalon annonce nommément ce qui sera perdu', async () => {

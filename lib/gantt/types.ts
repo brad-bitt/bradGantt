@@ -13,6 +13,8 @@ export interface Task {
   progress: number // 0..100
   color: string
   assigneeId: string | null
+  /** Notes libres (adresse, téléphone, devis…). Absente tant que la colonne n'existe pas en base. */
+  notes?: string
   sortOrder: number
   collapsed: boolean
   updatedAt: string // ISO datetime

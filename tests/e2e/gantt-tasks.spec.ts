@@ -130,6 +130,7 @@ test('un groupe s\'édite depuis la sidebar et sa suppression emporte ses tâche
   await page.getByRole('button', { name: '+ Tâche' }).click()
   const nouvelle = page.getByRole('dialog', { name: 'Nouvelle tâche' })
   await nouvelle.getByLabel('Titre').fill('Atelier')
+  await nouvelle.getByText('Plus de réglages').click()
   await nouvelle.getByLabel('Groupe').selectOption({ label: 'Phase 1' })
   await nouvelle.getByRole('button', { name: 'Créer' }).click()
   await expect(page.locator('[data-row-task-id]')).toHaveCount(2)
