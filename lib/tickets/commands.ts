@@ -26,10 +26,12 @@ export interface TicketCommandDeps {
   store: StoreApi<TicketsState>
   repo: TicketRepository
   notify: (message: string) => void
+  /** Voir `RunnerDeps.animate`. */
+  animate?: (events: TicketEvent[], apply: () => void) => void
 }
 
-export function createTicketCommands({ store, repo, notify }: TicketCommandDeps): TicketCommands {
-  const run = createRunner<TicketEvent>({ store, notify, errorMessage: PERSIST_ERROR })
+export function createTicketCommands({ store, repo, notify, animate = (_, apply) => apply() }: TicketCommandDeps): TicketCommands {
+  const run = createRunner<TicketEvent>({ store, notify, errorMessage: PERSIST_ERROR, animate })
 
   return {
     /**
@@ -55,7 +57,8 @@ export function createTicketCommands({ store, repo, notify }: TicketCommandDeps)
         // apparaître dans un projet l'entité d'un autre. Le ticket EST bien créé en base, il
         // apparaîtra au prochain chargement de son projet.
         if (store.getState().epoch !== epoch) return null
-        store.getState().apply({ type: 'ticket.created', ticket })
+        const created: TicketEvent = { type: 'ticket.created', ticket }
+        animate([created], () => store.getState().apply(created))
         return ticket
       } catch (err) {
         // Cause technique au journal, message générique à l'écran : politique d'erreur du projet.

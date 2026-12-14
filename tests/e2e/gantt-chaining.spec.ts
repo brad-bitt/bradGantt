@@ -61,7 +61,9 @@ test('enchaîner une tâche après une autre : rang, dates et lien', async ({ pa
 
   // Round-trip : l'ordre et le lien viennent de la base, pas seulement de l'état optimiste.
   await page.reload()
-  expect(await rowTitles(page)).toEqual(['Cadrage', 'Développement', 'Recette'])
+  // `allInnerTexts` n'attend rien : lu juste après le rechargement, il rendait une liste vide.
+  // `toHaveText` réessaie jusqu'à ce que les lignes de la base soient affichées.
+  await expect(page.locator('[data-row-task-id] span.flex-1')).toHaveText(['Cadrage', 'Développement', 'Recette'])
   await expect(page.locator('[data-dep-id]')).toHaveCount(1)
 })
 

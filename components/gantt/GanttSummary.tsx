@@ -77,7 +77,7 @@ export function GanttSummary() {
           aria-label="Avancement du projet"
           className="relative block h-1.5 w-24 overflow-hidden rounded-full bg-line"
         >
-          <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${summary.progress}%` }} />
+          <span className="anim-jauge absolute inset-y-0 left-0 bg-ink" style={{ width: `${summary.progress}%` }} />
         </span>
         <span className="font-mono text-sm font-medium">{summary.progress} %</span>
       </div>

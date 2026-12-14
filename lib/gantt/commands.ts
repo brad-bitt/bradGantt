@@ -49,12 +49,14 @@ export interface CommandDeps {
   notify: (message: string) => void
   newId?: () => string
   now?: () => string
+  /** Voir `RunnerDeps.animate`. */
+  animate?: (events: GanttEvent[], apply: () => void) => void
 }
 
 type TaskPatch = Partial<Omit<Task, 'id' | 'projectId'>>
 
-export function createCommands({ store, repo, notify, newId = () => crypto.randomUUID(), now = () => new Date().toISOString() }: CommandDeps): GanttCommands {
-  const run = createRunner<GanttEvent>({ store, notify, errorMessage: PERSIST_ERROR })
+export function createCommands({ store, repo, notify, newId = () => crypto.randomUUID(), now = () => new Date().toISOString(), animate }: CommandDeps): GanttCommands {
+  const run = createRunner<GanttEvent>({ store, notify, errorMessage: PERSIST_ERROR, animate })
 
   const allTasks = () => Object.values(store.getState().tasks)
   const allDeps = () => Object.values(store.getState().dependencies)

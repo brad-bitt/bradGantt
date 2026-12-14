@@ -15,6 +15,12 @@ export interface RunnerDeps<E> {
   notify: (message: string) => void
   /** Message utilisateur en cas d'échec de persistance. Générique : la cause technique part au journal. */
   errorMessage: string
+  /**
+   * Enveloppe l'application des événements (et de leur retour arrière) : c'est là que le
+   * navigateur anime ce qui arrive, part ou se déplace (`lib/anim/mouvement.ts`). Sans elle,
+   * on applique simplement — le régime des tests.
+   */
+  animate?: (events: E[], apply: () => void) => void
 }
 
 export type Runner<E> = (event: E | E[], inverse: E[], persist: () => Promise<void>) => Promise<boolean>
@@ -35,19 +41,18 @@ export type Runner<E> = (event: E | E[], inverse: E[], persist: () => Promise<vo
  * rechargement du même projet (l'état frais vient du serveur, y réinjecter des entités d'avant
  * y ferait réapparaître des fantômes). On signale simplement l'échec.
  */
-export function createRunner<E>({ store, notify, errorMessage }: RunnerDeps<E>): Runner<E> {
+export function createRunner<E>({ store, notify, errorMessage, animate = (_, apply) => apply() }: RunnerDeps<E>): Runner<E> {
+  const applyAll = (events: E[]) => animate(events, () => { for (const e of events) store.getState().apply(e) })
   return async function run(event, inverse, persist) {
     const epoch = store.getState().epoch
-    for (const e of Array.isArray(event) ? event : [event]) store.getState().apply(e)
+    applyAll(Array.isArray(event) ? event : [event])
     try {
       await persist()
       return true
     } catch (err) {
       // Cause technique préservée pour le diagnostic (RLS, réseau, requête) ; le message utilisateur reste générique.
       console.error(err)
-      if (store.getState().epoch === epoch) {
-        for (const e of inverse) store.getState().apply(e)
-      }
+      if (store.getState().epoch === epoch) applyAll(inverse)
       notify(errorMessage)
       return false
     }

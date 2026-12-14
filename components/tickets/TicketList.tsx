@@ -44,7 +44,7 @@ export function TicketList() {
                 const assignee = members.find((m) => m.userId === t.assigneeId)
                 const task = tasks.find((k) => k.id === t.taskId)
                 return (
-                  <tr key={t.id} className="h-12 border-b border-line last:border-b-0">
+                  <tr key={t.id} data-ticket-row-id={t.id} className="h-12 border-b border-line last:border-b-0">
                     <td className="px-3 py-2 font-mono text-xs text-ink-soft">#{t.number}</td>
                     <td className="px-3 py-2">
                       {/* Un vrai bouton et non une ligne cliquable : la liste doit se parcourir

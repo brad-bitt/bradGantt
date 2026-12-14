@@ -131,7 +131,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <p className="text-sm text-ink-soft">Aucun projet en retard.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => <li key={p.id} className="min-w-0"><ProjectCard project={p} /></li>)}
+          {shown.map((p, i) => <li key={p.id} data-project-card={p.id} className="anim-carte min-w-0" style={{ '--rang': i } as React.CSSProperties}><ProjectCard project={p} /></li>)}
         </ul>
       )}
     </main>

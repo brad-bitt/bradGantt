@@ -112,7 +112,7 @@ export function ProjectCard({ project }: { project: ProjectListItem }) {
                 aria-label={`Avancement de ${project.name}`}
                 className="relative h-1 flex-1 overflow-hidden rounded-full bg-line"
               >
-                <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${summary.progress}%` }} />
+                <span className="anim-jauge absolute inset-y-0 left-0 bg-ink" style={{ width: `${summary.progress}%` }} />
               </div>
               <span className="w-10 text-right font-mono text-xs font-medium">{summary.progress} %</span>
             </div>

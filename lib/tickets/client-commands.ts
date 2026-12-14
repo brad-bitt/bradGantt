@@ -5,6 +5,7 @@ import { useTicketsStore } from './store'
 import { createSupabaseTicketRepository, type TicketRepository } from './repository'
 import { requestPushFlush } from '@/lib/push/client'
 import { createTicketCommands, type TicketCommands } from './commands'
+import { animerSi, ticketsStructurel } from '@/lib/anim/structure'
 
 let instance: TicketCommands | null = null
 
@@ -15,6 +16,7 @@ export function getTicketCommands(): TicketCommands {
       store: useTicketsStore,
       repo: withAssignPush(createSupabaseTicketRepository(createClient())),
       notify: toast.error,
+      animate: animerSi(ticketsStructurel),
     })
   }
   return instance
