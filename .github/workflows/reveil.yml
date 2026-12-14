@@ -1,0 +1,24 @@
+# Garde la base Supabase éveillée : l'offre gratuite la met en pause après sept jours sans
+# activité. Tous les deux jours, on appelle /api/sante, qui fait une vraie lecture en base.
+# Un échec (base en pause, site en panne) rend le job rouge, et GitHub prévient par e-mail.
+name: Réveil de la base
+
+on:
+  schedule:
+    - cron: '23 5 */2 * *'
+  workflow_dispatch:
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appeler la page de santé
+        run: |
+          for essai in 1 2 3; do
+            code=$(curl -s -o reponse.json -w '%{http_code}' https://brad-gantt.vercel.app/api/sante) || code=000
+            cat reponse.json 2>/dev/null; echo " → $code"
+            [ "$code" = 200 ] && exit 0
+            # Une base en pause met environ une minute à se réveiller.
+            sleep 60
+          done
+          exit 1
