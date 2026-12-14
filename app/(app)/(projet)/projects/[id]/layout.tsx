@@ -42,7 +42,7 @@ export default async function ProjectLayout({ children, params }: {
     // Hauteur de la fenêtre, en colonne : l'en-tête prend ce qu'il lui faut (une rangée au
     // bureau, deux sur téléphone) et la page le reste. Une hauteur calculée à la main
     // (`100dvh - 3.5rem`) se trompait dès que l'en-tête passait sur deux rangées.
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col pb-[env(safe-area-inset-bottom)]">
       <ProjectHeader
         projectId={project.id}
         projectName={project.name}

@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       }}
     >
       {/* Pas d'en-tête ici : chaque groupe de routes porte le sien (liste, ou projet). */}
-      <div className="min-h-screen flex flex-col">{children}</div>
+      <div className="min-h-screen flex flex-col pb-[env(safe-area-inset-bottom)]">{children}</div>
     </ProfileProvider>
   )
 }

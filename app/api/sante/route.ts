@@ -19,5 +19,7 @@ export async function GET() {
     console.error('[sante] base injoignable :', error.message)
     return NextResponse.json({ base: 'injoignable' }, { status: 503, headers: { 'cache-control': 'no-store' } })
   }
-  return NextResponse.json({ base: 'ok' }, { headers: { 'cache-control': 'no-store' } })
+  // Oui ou non seulement, jamais les valeurs : de quoi vérifier une configuration à distance.
+  const reglages = { push: !!process.env.VAPID_PRIVATE_KEY, rappels: !!process.env.CRON_SECRET }
+  return NextResponse.json({ base: 'ok', ...reglages }, { headers: { 'cache-control': 'no-store' } })
 }

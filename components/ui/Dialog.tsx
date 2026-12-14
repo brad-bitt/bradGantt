@@ -132,7 +132,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
           contenu défile. Sur un téléphone, elle vient du bas, pleine largeur, coins hauts
           arrondis (spec §4). */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="anim-fenetre flex max-h-full w-full flex-col rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
+        className="anim-fenetre flex max-h-full w-full flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
         onClick={(e) => e.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-6">
           <div className="flex min-w-0 items-center gap-3">

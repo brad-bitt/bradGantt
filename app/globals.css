@@ -101,6 +101,9 @@
 @layer base {
   body {
     @apply bg-paper text-ink font-ui antialiased;
+    /* Avec `viewport-fit=cover`, l'encoche d'un iPhone tourné couvre les bords. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   /* Les titres en Fraunces, casse mixte, graisse 500 : jamais de capitales forcées (spec §3). */
   h1, h2, h3 { @apply font-display font-medium tracking-tight; }
