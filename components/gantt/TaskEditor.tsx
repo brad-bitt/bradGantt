@@ -1,4 +1,5 @@
 'use client'
+import { Chevron } from '@/components/ui/Chevron'
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
@@ -138,6 +139,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
   const [color, setColor] = useState(() => existing?.color ?? nextColor(Object.values(tasks).map((t) => t.color)))
   const [assigneeId, setAssigneeId] = useState(existing?.assigneeId ?? '')
   const [parentId, setParentId] = useState(defaultParentId ?? '')
+  const [reglagesOuverts, setReglagesOuverts] = useState(Boolean(defaultParentId))
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const duree = isISO(startDate) && isISO(endDate) && endDate >= startDate ? durationDays(startDate, endDate) : null
 
@@ -400,9 +402,15 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
         {/* Ce qu'on change rarement attend sous « Plus de réglages » ; ouvert d'emblée quand la
             tâche est déjà rangée dans un groupe, pour ne jamais cacher un réglage en vigueur. */}
         {!isGroup && (
-          <details open={Boolean(defaultParentId)} className="group/details rounded-card border border-line px-3 py-2">
-            <summary className="cursor-pointer select-none text-sm font-medium focus-ring">
-              Plus de réglages <span className="font-normal text-ink-soft">· type{groups.length > 0 ? ', groupe' : ''}</span>
+          <details
+            open={Boolean(defaultParentId)}
+            onToggle={(e) => setReglagesOuverts((e.currentTarget as HTMLDetailsElement).open)}
+            className="group/details rounded-card border border-line px-3 py-2"
+          >
+            {/* Le triangle natif, minuscule, est remplacé par le chevron commun. */}
+            <summary className="flex cursor-pointer list-none items-center gap-2 select-none text-sm font-medium focus-ring [&::-webkit-details-marker]:hidden">
+              <Chevron ouvert={reglagesOuverts} />
+              <span>Plus de réglages <span className="font-normal text-ink-soft">· type{groups.length > 0 ? ', groupe' : ''}</span></span>
             </summary>
             <div className="mt-3 space-y-4">
               <Select

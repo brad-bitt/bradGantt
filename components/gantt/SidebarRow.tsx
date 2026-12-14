@@ -6,6 +6,7 @@ import { siblingsOf } from '@/lib/gantt/scheduling'
 import type { Row } from '@/lib/gantt/types'
 import { countDone } from '@/lib/tickets/summary'
 import { Avatar } from '@/components/ui/Avatar'
+import { Chevron } from '@/components/ui/Chevron'
 import { cn } from '@/lib/utils'
 import { groupProgress } from '@/lib/gantt/summary'
 import { useMemo } from 'react'
@@ -28,6 +29,7 @@ export function SidebarRow({ row }: { row: Row }) {
     if (!moving || moving.parentId !== task.parentId) return false
     return siblingsOf(Object.values(s.tasks), task).findIndex((x) => x.id === task.id) === d.targetIndex
   })
+  const cachees = useGanttStore((s) => task.type === 'group' && task.collapsed ? Object.values(s.tasks).filter((t) => t.parentId === task.id).length : 0)
   const select = useGanttStore((s) => s.select)
   const openEditor = useGanttStore((s) => s.openEditor)
   const assignee = useGanttStore((s) => s.members.find((m) => m.userId === task.assigneeId))
@@ -87,22 +89,29 @@ export function SidebarRow({ row }: { row: Row }) {
         <button
           type="button"
           aria-label={task.collapsed ? 'Déplier' : 'Replier'}
-          className="w-5 shrink-0 text-center font-mono focus-ring"
+          aria-expanded={!task.collapsed}
+          // Zone de 32 px pour le doigt, autour d'une pastille de 24 px.
+          className="-my-1 grid size-8 shrink-0 place-items-center rounded-control focus-ring hover:bg-ink/6"
           onClick={(e) => { e.stopPropagation(); void getGanttCommands().toggleGroup(task.id) }}
         >
-          {task.collapsed ? '▸' : '▾'}
+          <Chevron ouvert={!task.collapsed} />
         </button>
       ) : task.type === 'group' ? (
-        <span className="w-5 shrink-0 text-center font-mono text-ink/60" aria-hidden>{task.collapsed ? '▸' : '▾'}</span>
+        <span className="grid size-8 shrink-0 place-items-center opacity-60"><Chevron ouvert={!task.collapsed} /></span>
       ) : !compact ? (
         // Colonne du chevron réservée sur une ligne de tâche, pour aligner les titres — au bureau
         // seulement : sur un téléphone, ces 20 px de vide sont un cinquième du titre.
         <span className="w-5 shrink-0" />
       ) : null}
       {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />}
-      {task.type === 'group' && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
+      {task.type === 'group' && !compact && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
       <span className={cn('min-w-0 flex-1 truncate', compact ? 'text-sm' : 'text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
       {/* Le pourcentage d'un groupe se lit déjà sur sa barre : sur téléphone, le titre passe avant. */}
+      {/* Replié, le groupe dit ce qu'il cache : sans quoi on ne savait pas qu'il y avait
+          quelque chose à déplier. */}
+      {task.type === 'group' && task.collapsed && cachees > 0 && (
+        <span className="shrink-0 rounded-full bg-accent-soft px-1.5 font-mono text-xs text-ink" title={`${cachees} ligne${cachees > 1 ? 's' : ''} repliée${cachees > 1 ? 's' : ''}`}>+{cachees}</span>
+      )}
       {task.type === 'group' && groupPct !== null && !compact && (
         <span className="shrink-0 font-mono text-xs text-ink-soft" title="Avancement du groupe">{groupPct} %</span>
       )}

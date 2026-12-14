@@ -8,6 +8,7 @@ import { rangerPourListe } from '@/lib/gantt/liste'
 import { durationDays, parseDate } from '@/lib/gantt/dates'
 import type { Task } from '@/lib/gantt/types'
 import { Avatar } from '@/components/ui/Avatar'
+import { Chevron } from '@/components/ui/Chevron'
 import { cn } from '@/lib/utils'
 
 const jour = (iso: string) => format(parseDate(iso), 'EEE d MMM', { locale: fr })
@@ -56,7 +57,7 @@ export function ListeTaches() {
               onClick={() => setFaitOuvert(!faitOuvert)}
               className="flex w-full items-center gap-2 text-left font-display text-lg font-medium focus-ring"
             >
-              <span aria-hidden className={cn('inline-block transition-transform', faitOuvert && 'rotate-90')}>›</span>
+              <Chevron ouvert={faitOuvert} />
               Fait <span className="font-mono text-sm font-normal text-ink-soft">{rangee.fait.length}</span>
             </button>
             {faitOuvert && <ul className="divide-y divide-line rounded-card border border-line bg-surface">{rangee.fait.map((t) => <Ligne key={t.id} task={t} />)}</ul>}
