@@ -102,10 +102,11 @@ describe('mouvement : la ligne qu\'on vient d\'ajouter', () => {
     vi.stubGlobal('innerHeight', 60) // deux lignes visibles
     document.documentElement.style.setProperty('--color-accent-soft', 'gold')
     const defiler = vi.fn()
-    Element.prototype.scrollIntoView = defiler
+    vi.stubGlobal('scrollBy', defiler)
     render(<Liste initiale={['a', 'b']} />)
     act(() => animerChangement(() => poser(['a', 'b', 'c'])))
-    expect(defiler).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
+    // À la verticale seulement : la ligne finit à 120, l'écran à 60, plus 8 de marge.
+    expect(defiler).toHaveBeenCalledWith({ top: 68, behavior: 'smooth' })
     const surlignage = anims.find((x) => (x.el as HTMLElement).textContent === 'c' && 'backgroundColor' in x.images[0])
     expect(surlignage?.images[0]).toEqual({ backgroundColor: 'gold' })
   })
@@ -113,7 +114,7 @@ describe('mouvement : la ligne qu\'on vient d\'ajouter', () => {
   it('plusieurs lignes qui arrivent ensemble (un groupe déplié) ne font pas défiler', () => {
     simulerNavigateur()
     const defiler = vi.fn()
-    Element.prototype.scrollIntoView = defiler
+    vi.stubGlobal('scrollBy', defiler)
     render(<Liste initiale={['a']} />)
     act(() => animerChangement(() => poser(['a', 'b', 'c'])))
     expect(defiler).not.toHaveBeenCalled()

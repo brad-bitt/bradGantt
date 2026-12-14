@@ -34,6 +34,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // `cover` : sans lui, `env(safe-area-inset-*)` vaut zéro, et dans l'appli installée de
+  // l'iPhone le bas des fenêtres passait sous la barre d'accueil.
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F6F3EC' },
     { media: '(prefers-color-scheme: dark)', color: '#1C1915' },

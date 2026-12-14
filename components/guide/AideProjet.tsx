@@ -91,7 +91,7 @@ export function Astuces() {
     <div
       role="status"
       data-testid="astuce"
-      className="anim-astuce fixed bottom-16 left-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-4 text-ink shadow-float max-sm:bottom-4"
+      className="anim-astuce fixed bottom-16 left-4 z-30 w-[min(22rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-4 text-ink shadow-float max-sm:bottom-[calc(1rem+env(safe-area-inset-bottom))]"
     >
       <p className="font-display text-lg font-medium leading-tight">{astuce.titre}</p>
       <p className="mt-1 text-sm text-ink-soft">{astuce.texte}</p>
