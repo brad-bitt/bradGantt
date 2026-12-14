@@ -49,7 +49,7 @@ test('créer, éditer puis supprimer une tâche', async ({ page }) => {
   await bar.dblclick()
   const edit = page.getByRole('dialog', { name: 'Modifier la tâche' })
   await edit.getByLabel('Titre').fill('Maquettes v2')
-  await edit.getByLabel('Avancement').fill('40')
+  await edit.getByRole('slider', { name: 'Avancement' }).fill('40')
   await edit.getByRole('button', { name: 'Enregistrer' }).click()
 
   const renamed = page.locator('[data-task-id]', { hasText: 'Maquettes v2' })

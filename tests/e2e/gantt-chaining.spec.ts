@@ -141,7 +141,7 @@ test('la barre de synthèse compte ce que le projet contient', async ({ page }) 
 
   await page.locator('[data-task-id]', { hasText: 'Cadrage' }).dblclick()
   const edit = page.getByRole('dialog', { name: 'Modifier la tâche' })
-  await edit.getByLabel('Avancement').fill('50')
+  await edit.getByRole('slider', { name: 'Avancement' }).fill('50')
   await edit.getByRole('button', { name: 'Enregistrer' }).click()
 
   await expect(summary.getByRole('progressbar', { name: 'Avancement du projet' })).toHaveAttribute('aria-valuenow', '50')

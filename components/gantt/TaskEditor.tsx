@@ -316,7 +316,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
               className="w-full accent-ink"
               style={{ ['--bar-color' as string]: color }}
             />
-            <div className="flex gap-2" role="group" aria-label="Paliers d’avancement">
+            <div className="flex gap-2" role="group" aria-label="Paliers">
               {PALIERS.map((p) => (
                 <button
                   key={p}
