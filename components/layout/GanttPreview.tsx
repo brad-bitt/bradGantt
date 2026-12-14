@@ -42,7 +42,7 @@ export function GanttPreview() {
         </div>
 
         {/* Trait du jour : le seul rouge de la miniature, comme dans le produit. */}
-        <span className="absolute inset-y-0 w-[3px] bg-today" style={{ left: '38%' }} />
+        <span className="absolute inset-y-0 w-[3px] bg-ink" style={{ left: '38%' }} />
 
         {/* Liens fin → début, en équerre : c'est l'argument « enchaîné » rendu visible. */}
         {BARS.slice(0, -1).map((bar, i) => {

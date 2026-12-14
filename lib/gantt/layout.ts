@@ -1,6 +1,6 @@
 import type { DragState, GanttData, Range, Rect, Row, Task, Zoom } from './types'
 import { ROW_HEIGHT, barRect, computeRange, extendRangeToWidth, timelineWidth } from './geometry'
-import { buildRows, groupBounds, resizeDates, shiftDates } from './scheduling'
+import { buildRows, groupBounds, pushSuccessors, resizeDates, shiftDates } from './scheduling'
 
 export interface Layout {
   rows: Row[]
@@ -51,6 +51,14 @@ export function computeLayout(
       else if (drag.mode === 'resize-end') dates = resizeDates(t, 'end', drag.deltaDays)
     }
     effective[t.id] = { ...t, ...dates }
+  }
+
+  // Pendant un déplacement, les tâches qui attendent celle qu'on tient suivent déjà à l'écran :
+  // on voit ce que le geste va décaler avant de relâcher. Même règle que la commande.
+  if (drag && 'taskId' in drag && drag.mode !== 'reorder' && drag.deltaDays !== 0 && effective[drag.taskId]) {
+    const d = effective[drag.taskId]
+    const pushed = pushSuccessors(data.tasks, Object.values(data.dependencies), { [drag.taskId]: { startDate: d.startDate, endDate: d.endDate } })
+    for (const [id, dates] of Object.entries(pushed)) effective[id] = { ...effective[id], ...dates }
   }
 
   for (const g of tasks) {

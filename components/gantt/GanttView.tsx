@@ -1,5 +1,5 @@
 'use client'
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import { computeLayout, type Layout } from '@/lib/gantt/layout'
 import { COMPACT_BREAKPOINT, HEADER_HEIGHT, dateToX, initialScrollLeft, sidebarWidthFor, xToDate } from '@/lib/gantt/geometry'
@@ -25,6 +25,20 @@ export interface GanttViewContextValue {
   sidebarWidth: number
   /** Écran étroit (téléphone) : retraits resserrés, carte d'accueil pleine largeur. */
   compact: boolean
+  /** Largeur choisie à la souris (bureau), gardée sur l'appareil. `null` : la largeur par défaut. */
+  setSidebarWidth?: (w: number | null) => void
+}
+
+/** Clé de la largeur choisie : une préférence de l'appareil, pas du projet. */
+export const SIDEBAR_WIDTH_KEY = 'bradgantt:largeur-taches'
+export const SIDEBAR_MIN = 200
+export const SIDEBAR_MAX = 560
+
+function readSidebarWidth(): number | null {
+  try {
+    const v = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
+    return Number.isFinite(v) && v >= SIDEBAR_MIN && v <= SIDEBAR_MAX ? v : null
+  } catch { return null }
 }
 
 export const GanttViewContext = createContext<GanttViewContextValue | null>(null)
@@ -88,8 +102,16 @@ export function GanttView() {
 
   // La sidebar se resserre sur un écran étroit : à 300 px fixes, un téléphone de 390 px ne
   // montrait que 90 px de timeline. Dérivée de la même mesure que la largeur visible.
-  const sidebarWidth = sidebarWidthFor(viewportWidth)
   const compact = viewportWidth !== null && viewportWidth < COMPACT_BREAKPOINT
+  const [chosenWidth, setChosenWidth] = useState<number | null>(null)
+  useEffect(() => { setChosenWidth(readSidebarWidth()) }, [])
+  const setSidebarWidth = useCallback((w: number | null) => {
+    const v = w === null ? null : Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, w)))
+    setChosenWidth(v)
+    try { if (v === null) localStorage.removeItem(SIDEBAR_WIDTH_KEY); else localStorage.setItem(SIDEBAR_WIDTH_KEY, String(v)) } catch { /* stockage refusé : la largeur vaut pour la session */ }
+  }, [])
+  // Au téléphone, la largeur reste calculée : élargir la colonne y mangerait la frise.
+  const sidebarWidth = compact || chosenWidth === null ? sidebarWidthFor(viewportWidth) : chosenWidth
   // Largeur visible de la TIMELINE : le conteneur moins la sidebar collante qui en masque
   // les premiers pixels. Bornée à zéro pour un conteneur plus étroit que la sidebar.
   const visibleTimelineWidth = Math.max((viewportWidth ?? 0) - sidebarWidth, 0)
@@ -99,8 +121,8 @@ export function GanttView() {
     [tasks, dependencies, dragState, zoom, today, visibleTimelineWidth],
   )
   const value = useMemo<GanttViewContextValue>(
-    () => ({ layout, canEdit, drag, reorder, sidebarWidth, compact }),
-    [layout, canEdit, drag, reorder, sidebarWidth, compact],
+    () => ({ layout, canEdit, drag, reorder, sidebarWidth, compact, setSidebarWidth }),
+    [layout, canEdit, drag, reorder, sidebarWidth, compact, setSidebarWidth],
   )
 
   // Sans recentrage, la vue s'ouvre sur `scrollLeft = 0`, soit un mois avant la première tâche :

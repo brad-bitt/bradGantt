@@ -41,7 +41,7 @@ export function TimelineHeader() {
       {/* La ligne du jour s'arrête désormais avec la grille ; ce talon la prolonge dans l'en-tête,
           qui reste collé en haut. Après un défilement vertical, c'est lui qui dit où l'on est. */}
       {todayInRange && (
-        <div className="absolute bottom-0 z-10 bg-today" style={{ left: todayX, width: 3, height: 14 }} aria-hidden />
+        <div className="absolute bottom-0 z-10 bg-ink" style={{ left: todayX + 0.5, width: 2, height: 14 }} aria-hidden />
       )}
     </div>
   )

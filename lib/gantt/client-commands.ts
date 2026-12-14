@@ -12,7 +12,7 @@ let instance: GanttCommands | null = null
 /** Commandes branchées sur Supabase + toasts. Singleton côté navigateur. */
 export function getGanttCommands(): GanttCommands {
   if (!instance) {
-    instance = createCommands({ store: useGanttStore, repo: withAssignPush(createSupabaseRepository(createClient())), notify: toast.error, animate: animerSi(ganttStructurel) })
+    instance = createCommands({ store: useGanttStore, repo: withAssignPush(createSupabaseRepository(createClient())), notify: toast.error, inform: toast.success, animate: animerSi(ganttStructurel) })
   }
   return instance
 }

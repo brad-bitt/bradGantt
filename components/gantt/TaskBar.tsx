@@ -1,6 +1,6 @@
 'use client'
 import { useGanttStore, selectHighlightActive } from '@/lib/gantt/store'
-import { BAR_BORDER_PX, LINK_HANDLE_PX, resizeHandleWidth } from '@/lib/gantt/geometry'
+import { BAR_BORDER_PX, LINK_HANDLE_PX, labelFitsInside, resizeHandleWidth } from '@/lib/gantt/geometry'
 import type { Rect, Task } from '@/lib/gantt/types'
 import { cn } from '@/lib/utils'
 import { useGanttView } from './GanttView'
@@ -22,6 +22,7 @@ export function TaskBar({ task, rect }: { task: Task; rect: Rect }) {
   // étroite que 16 px et il ne restait plus rien à saisir pour la déplacer (au zoom mois, une
   // tâche de 3 jours fait 12 px). Il reste désormais au moins la moitié de la barre.
   const handle = resizeHandleWidth(rect.width)
+  const inside = labelFitsInside(task.title, rect.width)
   return (
     <div
       data-task-id={task.id}
@@ -95,7 +96,12 @@ export function TaskBar({ task, rect }: { task: Task; rect: Rect }) {
           />
         </>
       )}
-      <span className="relative min-w-0 truncate px-2 text-sm font-medium text-ink">{task.title}</span>
+      {inside ? (
+        <span className="relative min-w-0 truncate px-2 text-sm font-medium text-ink">{task.title}</span>
+      ) : (
+        // Trop court pour son titre : il se lit à droite de la barre, après la poignée de liaison.
+        <span data-label-outside className="pointer-events-none absolute left-full ml-6 whitespace-nowrap text-sm font-medium text-ink">{task.title}</span>
+      )}
     </div>
   )
 }

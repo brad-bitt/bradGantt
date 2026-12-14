@@ -78,7 +78,7 @@ export function TimelineGrid() {
       {inRange && (
         // Centrée sur la colonne du jour, d'où le décalage d'une demi-colonne moins la moitié
         // de l'épaisseur du trait.
-        <div data-testid="today-line" className="absolute top-0 bottom-0 bg-today" style={{ left: todayX + PX_PER_DAY[zoom] / 2 - 1.5, width: 3 }} />
+        <div data-testid="today-line" className="absolute top-0 bottom-0 bg-ink" style={{ left: todayX + PX_PER_DAY[zoom] / 2 - 1, width: 2 }} />
       )}
       {/* Voile. Posé EN DERNIER, donc par-dessus tout le décor : sous la zone de données, bandes
           de mois, week-ends et trait du jour s'estompent au lieu de disputer l'attention aux

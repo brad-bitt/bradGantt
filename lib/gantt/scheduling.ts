@@ -1,5 +1,5 @@
 import type { Dependency, Row, Task } from './types'
-import { addDays, maxDate, minDate } from './dates'
+import { addDays, daysBetween, maxDate, minDate } from './dates'
 
 type Dated = { startDate: string; endDate: string }
 
@@ -181,4 +181,68 @@ export function anchorBounds(tasks: Task[], anchor: Task): Dated {
     if (bounds) return bounds
   }
   return { startDate: anchor.startDate, endDate: anchor.endDate }
+}
+
+/**
+ * Premier jour possible pour ce qui attend une tâche finie le `endDate` : le lendemain. Un jalon
+ * est un instant, pas une journée de travail : ce qui l'attend peut commencer le jour même (le
+ * jour de l'annonce, la campagne part).
+ */
+function earliestStart(type: Task['type'], endDate: string): string {
+  return type === 'milestone' ? endDate : addDays(endDate, 1)
+}
+
+/**
+ * Fin → début : une tâche liée commence au plus tôt le LENDEMAIN de la fin de celle qu'elle
+ * attend (la règle d'« Ajouter après »). Quand des dates changent (`changed`), rend les nouvelles
+ * dates des tâches suivantes qu'il faut décaler, de proche en proche, en gardant leur durée.
+ *
+ * Jamais vers le passé : une suivante qui a de la marge reste où elle est — avancer une tâche ne
+ * tire pas tout le projet derrière elle. Les groupes sont ignorés : leurs dates sont celles de
+ * leurs tâches, ce sont elles qui bougent.
+ */
+export function pushSuccessors(
+  tasks: Record<string, Task>,
+  deps: Dependency[],
+  changed: Record<string, Dated>,
+): Record<string, Dated> {
+  const dates = (id: string): Dated | undefined => changed[id] ?? out[id] ?? tasks[id]
+  const out: Record<string, Dated> = {}
+  const next = new Map<string, string[]>()
+  for (const d of deps) next.set(d.fromTaskId, [...(next.get(d.fromTaskId) ?? []), d.toTaskId])
+  const queue = Object.keys(changed)
+  // Garde-fou : `checkLink` refuse les cycles, mais une base modifiée à la main pourrait en avoir.
+  let budget = deps.length * 4 + 16
+  while (queue.length && budget-- > 0) {
+    const id = queue.shift()!
+    const from = tasks[id]
+    const fromDates = dates(id)
+    if (!from || !fromDates || from.type === 'group') continue
+    for (const toId of next.get(id) ?? []) {
+      const to = tasks[toId]
+      const toDates = dates(toId)
+      if (!to || !toDates || to.type === 'group' || changed[toId]) continue
+      const earliest = earliestStart(from.type, fromDates.endDate)
+      if (toDates.startDate >= earliest) continue
+      out[toId] = shiftDates(toDates, daysBetween(toDates.startDate, earliest))
+      queue.push(toId)
+    }
+  }
+  return out
+}
+
+/**
+ * Les liens qui partent « à reculons » : la suivante commence avant le lendemain de la fin de
+ * celle qu'elle attend. Ils se dessinent en rouge ; rien n'est corrigé d'office, c'est peut-être
+ * voulu (un chevauchement accepté).
+ */
+export function conflictingDependencies(tasks: Record<string, Task>, deps: Dependency[]): Set<string> {
+  const out = new Set<string>()
+  for (const d of deps) {
+    const from = tasks[d.fromTaskId]
+    const to = tasks[d.toTaskId]
+    if (!from || !to || from.type === 'group' || to.type === 'group') continue
+    if (to.startDate < earliestStart(from.type, from.endDate)) out.add(d.id)
+  }
+  return out
 }

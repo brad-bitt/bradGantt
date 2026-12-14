@@ -7,6 +7,8 @@ import type { Row } from '@/lib/gantt/types'
 import { countDone } from '@/lib/tickets/summary'
 import { Avatar } from '@/components/ui/Avatar'
 import { cn } from '@/lib/utils'
+import { groupProgress } from '@/lib/gantt/summary'
+import { useMemo } from 'react'
 import { useGanttView } from './GanttView'
 import { useOpenContextMenu } from './ContextMenu'
 
@@ -34,13 +36,17 @@ export function SidebarRow({ row }: { row: Row }) {
   // directement ne provoque pas de boucle, contrairement à un calcul fait dans le sélecteur.
   const ticketSummaries = useGanttStore((s) => s.ticketsByTask[task.id])
   const openMenu = useOpenContextMenu()
-  const openMenuAt = useGanttStore((s) => s.openMenu)
+  const allTasks = useGanttStore((s) => s.tasks)
+  const groupPct = useMemo(
+    () => (task.type === 'group' ? groupProgress(Object.values(allTasks).filter((t) => t.parentId === task.id)) : null),
+    [allTasks, task.id, task.type],
+  )
 
   return (
     <div
       data-row-task-id={task.id}
       className={cn(
-        'group/row flex items-center border-b border-line pr-2 select-none',
+        'group/row relative flex items-center border-b border-line pr-2 select-none',
         // Sur un écran étroit, chaque pixel d'interligne est pris sur le titre.
         compact ? 'gap-1' : 'gap-2',
         // La ligne de groupe se distingue par un fond, pas par un trait de plus : elle coiffe ses
@@ -91,8 +97,12 @@ export function SidebarRow({ row }: { row: Row }) {
         // seulement : sur un téléphone, ces 20 px de vide sont un cinquième du titre.
         <span className="w-5 shrink-0" />
       ) : null}
-      {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 bg-ink-soft" aria-hidden />}
-      <span className={cn('flex-1 truncate text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
+      {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />}
+      {task.type === 'group' && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
+      <span className={cn('min-w-0 flex-1 truncate text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
+      {task.type === 'group' && groupPct !== null && (
+        <span className="shrink-0 font-mono text-xs text-ink-soft" title="Avancement du groupe">{groupPct} %</span>
+      )}
       {/* Compteur de tickets, effacé en mode compact comme l'avatar : sur un téléphone, ces
           quelques pixels sont pris sur le titre, qui est la seule chose indispensable. */}
       {ticketsEnabled && ticketSummaries && ticketSummaries.length > 0 && !compact && (() => {
@@ -103,71 +113,84 @@ export function SidebarRow({ row }: { row: Row }) {
           <span className="shrink-0">
             <span className="sr-only">{`${done} ticket${done > 1 ? 's' : ''} terminé${done > 1 ? 's' : ''} sur ${total}`}</span>
             {/* « ⌗ » dit de quoi parle la fraction : un « 1/2 » nu se lisait comme une date. */}
-            <span aria-hidden className="rounded-full border border-line px-1.5 font-mono text-xs text-ink-soft">⌗ {done}/{total}</span>
+            <span aria-hidden className="font-mono text-xs text-ink-soft">⌗ {done}/{total}</span>
           </span>
         )
       })()}
       {/* L'assigné reste lisible dans l'éditeur : sur un écran étroit, son avatar cède la place au titre. */}
-      {assignee && !compact && <Avatar name={assignee.displayName} color={assignee.color} src={assignee.avatarUrl} size="sm" />}
-      {/* Enchaînement. Sur une tâche ou un jalon : une TÂCHE frère, insérée juste après et liée
-          par défaut. Sur un groupe : un GROUPE, c'est-à-dire la phase suivante — le bouton « + »
-          voisin couvre déjà le besoin d'ajouter une tâche DANS ce groupe, et un groupe ne peut
-          de toute façon pas être l'enfant d'un autre. */}
-      {canEdit && (
-        <button
-          type="button"
-          aria-label={`Ajouter après « ${task.title} »`}
-          title={`Ajouter après « ${task.title} »`}
-          className="size-6 shrink-0 rounded-control text-ink-soft font-mono text-xs leading-none opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 touch:opacity-100 hover:bg-paper hover:text-ink focus-ring"
-          onClick={(e) => {
-            e.stopPropagation()
-            openEditor({
-              mode: 'create',
-              parentId: task.type === 'group' ? null : task.parentId,
-              type: task.type === 'group' ? 'group' : 'task',
-              afterTaskId: task.id,
-            })
-          }}
-        >
-          ↳
-        </button>
-      )}
-      {task.type === 'group' && canEdit && (
-        <button
-          type="button"
-          aria-label="Ajouter une tâche au groupe"
-          className="size-6 shrink-0 rounded-control text-ink-soft font-medium leading-none opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 touch:opacity-100 hover:bg-paper hover:text-ink focus-ring"
-          onClick={(e) => { e.stopPropagation(); openEditor({ mode: 'create', parentId: task.id, type: 'task' }) }}
-        >
-          +
-        </button>
-      )}
-      {/* Le chemin VISIBLE vers le menu de la ligne. Clic droit et double-clic restent, mais ne
-          se devinent pas — et au doigt, ce bouton est la seule porte : il reste affiché en
-          permanence en mode compact. Il ouvre le MÊME menu contextuel, ancré sous lui, pour ne
-          pas maintenir deux listes de commandes. */}
-      {canEdit && (
-        <button
-          type="button"
-          aria-label={`Actions de « ${task.title} »`}
-          aria-haspopup="menu"
-          className={cn(
-            'size-6 shrink-0 font-medium leading-none hover:bg-paper hover:text-ink focus-ring',
-            compact
-              ? 'opacity-100'
-              : 'opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 touch:opacity-100',
+      {assignee && !compact && <Avatar name={assignee.displayName} color={assignee.color} src={assignee.avatarUrl} size="xs" />}
+      {/* Les commandes de ligne ne PRENNENT plus de place : posées par-dessus la fin de la ligne,
+          elles n'apparaissent qu'au survol (ou au clavier). Réservées en permanence, même
+          invisibles, elles mangeaient 90 px de chaque titre (« Cont… », « Rése… »). Au téléphone,
+          seul ⋯ reste, dans le flux : son menu porte aussi « Ajouter après » et « Ajouter une
+          tâche dans le groupe ». */}
+      {canEdit && !compact && (
+        <div className="absolute inset-y-0 right-1 flex items-center gap-0.5">
+          {/* Enchaînement. Sur une tâche ou un jalon : une TÂCHE frère, insérée juste après et
+              liée par défaut. Sur un groupe : le GROUPE suivant. */}
+          <button
+            type="button"
+            aria-label={`Ajouter après « ${task.title} »`}
+            title={`Ajouter après « ${task.title} »`}
+            className={cn(HOVER_BUTTON, 'touch:hidden font-mono text-xs')}
+            onClick={(e) => {
+              e.stopPropagation()
+              openEditor({
+                mode: 'create',
+                parentId: task.type === 'group' ? null : task.parentId,
+                type: task.type === 'group' ? 'group' : 'task',
+                afterTaskId: task.id,
+              })
+            }}
+          >
+            ↳
+          </button>
+          {task.type === 'group' && (
+            <button
+              type="button"
+              aria-label="Ajouter une tâche au groupe"
+              title="Ajouter une tâche au groupe"
+              className={cn(HOVER_BUTTON, 'touch:hidden font-medium')}
+              onClick={(e) => { e.stopPropagation(); openEditor({ mode: 'create', parentId: task.id, type: 'task' }) }}
+            >
+              +
+            </button>
           )}
-          onClick={(e) => {
-            e.stopPropagation()
-            const r = e.currentTarget.getBoundingClientRect()
-            select({ kind: 'task', id: task.id })
-            openMenuAt({ x: r.left, y: r.bottom + 4, target: { kind: 'task', id: task.id } })
-          }}
-          onDoubleClick={(e) => e.stopPropagation()}
-        >
-          <span aria-hidden>⋯</span>
-        </button>
+          <MenuButton task={task} className={cn(HOVER_BUTTON, 'group-focus-within/row:opacity-100 touch:opacity-100')} />
+        </div>
       )}
+      {canEdit && compact && <MenuButton task={task} className="size-8 shrink-0 rounded-control font-medium leading-none opacity-100 hover:bg-paper hover:text-ink focus-ring" />}
     </div>
+  )
+}
+
+/** Bouton de ligne révélé au survol : posé par-dessus le titre, il a son propre fond. */
+const HOVER_BUTTON =
+  'size-7 shrink-0 rounded-control bg-surface text-ink-soft leading-none shadow-float opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 touch:opacity-100 hover:bg-paper hover:text-ink focus-ring'
+
+/**
+ * Le chemin VISIBLE vers le menu de la ligne. Clic droit et double-clic restent, mais ne se
+ * devinent pas — et au doigt, ce bouton est la seule porte. Il ouvre le MÊME menu contextuel,
+ * ancré sous lui, pour ne pas maintenir deux listes de commandes.
+ */
+function MenuButton({ task, className }: { task: Row['task']; className: string }) {
+  const select = useGanttStore((s) => s.select)
+  const openMenuAt = useGanttStore((s) => s.openMenu)
+  return (
+    <button
+      type="button"
+      aria-label={`Actions de « ${task.title} »`}
+      aria-haspopup="menu"
+      className={className}
+      onClick={(e) => {
+        e.stopPropagation()
+        const r = e.currentTarget.getBoundingClientRect()
+        select({ kind: 'task', id: task.id })
+        openMenuAt({ x: r.left, y: r.bottom + 4, target: { kind: 'task', id: task.id } })
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <span aria-hidden>⋯</span>
+    </button>
   )
 }
