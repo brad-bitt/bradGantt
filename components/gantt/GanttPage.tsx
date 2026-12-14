@@ -6,6 +6,7 @@ import { GanttView } from './GanttView'
 import { GanttSummary } from './GanttSummary'
 import { ListeTaches } from './ListeTaches'
 import { useVue } from '@/lib/gantt/vue'
+import { useTempsReel } from '@/lib/gantt/temps-reel'
 import { ContextMenu } from './ContextMenu'
 import { TaskEditor } from './TaskEditor'
 import { Astuces, FenetresAide } from '@/components/guide/AideProjet'
@@ -20,6 +21,7 @@ export function GanttPage({ payload }: { payload: HydratePayload }) {
   const vide = useGanttStore((s) => Object.keys(s.tasks).length === 0)
 
   useEffect(() => { hydrate(payload) }, [hydrate, payload])
+  useTempsReel(ready ? payload.projectId : '')
 
   if (!ready) return <div className="p-8 font-mono">Chargement…</div>
   return (

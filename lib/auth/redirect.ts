@@ -1,4 +1,4 @@
-const PROTECTED = [/^\/projects(\/|$)/, /^\/invite(\/|$)/]
+const PROTECTED = [/^\/projects(\/|$)/, /^\/invite(\/|$)/, /^\/semaine(\/|$)/, /^\/imprimer(\/|$)/]
 
 // Origine de référence arbitraire, jamais exposée : sert uniquement de base pour
 // résoudre `next` comme le ferait le parseur WHATWG (celui utilisé par `new URL()`

@@ -12,6 +12,7 @@ import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { parseDate } from '@/lib/gantt/dates'
 import { MenuAide } from '@/components/guide/AideProjet'
+import { MenuExporter } from './MenuExporter'
 
 /**
  * Barre d'outils de VUE. Nom du projet, rôle, membres et lien Tickets sont dans l'en-tête ; ne
@@ -53,6 +54,7 @@ export function GanttToolbar() {
         </button>
       )}
       <MenuAide />
+      <span className="max-sm:hidden"><MenuExporter /></span>
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {canEdit ? (
           <>

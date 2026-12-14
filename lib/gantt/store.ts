@@ -67,6 +67,11 @@ export interface GanttState extends GanttData {
   scrollToDate: (date: string) => void
   toggleHighlightLate: () => void
   setHighlightLate: (on: boolean) => void
+  /**
+   * Remplace tâches et liens par une relecture de la base (temps réel), SANS toucher au reste :
+   * zoom, vue, sélection (si la ligne existe encore). L'époque ne change pas.
+   */
+  rafraichir: (d: { tasks: Task[]; dependencies: Dependency[] }) => void
 }
 
 /**
@@ -116,6 +121,12 @@ export const useGanttStore = create<GanttState>((set, get) => ({
     scrollTarget: null,
     highlightLate: false,
   })),
+  rafraichir: ({ tasks, dependencies }) => set((s) => {
+    const t = indexById(tasks)
+    const d = indexById(dependencies)
+    const garde = s.selection && (s.selection.kind === 'task' ? t[s.selection.id] : d[s.selection.id])
+    return { tasks: t, dependencies: d, selection: garde ? s.selection : null }
+  }),
   apply: (e) => set((s) => applyEvent({ tasks: s.tasks, dependencies: s.dependencies }, e)),
   setZoom: (zoom) => set({ zoom }),
   select: (selection) => set({ selection }),
