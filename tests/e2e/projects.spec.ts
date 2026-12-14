@@ -61,10 +61,10 @@ test('créer, renommer puis supprimer un projet', async ({ page }) => {
   const renamed = page.getByRole('article', { name: `${name} v2` })
   await expect(renamed).toBeVisible()
 
-  page.once('dialog', (d) => d.accept())
   await renamed.hover()
   await renamed.getByRole('button', { name: 'Actions du projet' }).click()
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: /^Supprimer « / }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(renamed).toHaveCount(0)
 })
 
@@ -123,9 +123,9 @@ test('le menu du nom de projet, dans l\'en-tête : renommer, basculer les ticket
   await expect(page.getByRole('button', { name: 'Activer les tickets' })).toBeVisible()
 
   // Review Focus 3 : supprimer depuis l'en-tête ramène à la liste, sans passer par une 404.
-  page.once('dialog', (d) => d.accept())
   await actions.click()
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: /^Supprimer « / }).getByRole('button', { name: 'Supprimer' }).click()
   await page.waitForURL(/\/projects$/)
   await expect(page.getByRole('heading', { name: 'Mes projets' })).toBeVisible()
   await expect(page.getByRole('article', { name: `${name} v2` })).toHaveCount(0)
@@ -212,10 +212,10 @@ async function deleteFromCard(page: Page, name: string) {
   await page.goto('/projects')
   const card = page.getByRole('article', { name, exact: true })
   if ((await card.count()) === 0) return
-  page.once('dialog', (d) => d.accept())
   await card.hover()
   await card.getByRole('button', { name: 'Actions du projet' }).click()
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: /^Supprimer « / }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(card).toHaveCount(0)
 }
 

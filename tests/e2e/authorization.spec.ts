@@ -60,10 +60,10 @@ test('bob (editor) ne peut ni renommer ni supprimer un projet dont alice est own
   const [deleteReq] = await Promise.all([
     alicePage.waitForRequest((req) => req.method() === 'POST' && !!req.headers()['next-action']),
     (async () => {
-      alicePage.once('dialog', (d) => d.accept())
       await throwCard.hover()
       await throwCard.getByRole('button', { name: 'Actions du projet' }).click()
       await alicePage.getByRole('menuitem', { name: 'Supprimer' }).click()
+      await alicePage.getByRole('dialog', { name: /^Supprimer « / }).getByRole('button', { name: 'Supprimer' }).click()
     })(),
   ])
   const deleteActionId = deleteReq.headers()['next-action']

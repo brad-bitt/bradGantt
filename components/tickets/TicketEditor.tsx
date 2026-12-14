@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
+import { confirmer } from '@/lib/confirm/store'
 
 const FORM_ID = 'ticket-editor'
 
@@ -97,7 +98,7 @@ function TicketEditorForm({ existing, defaultTaskId }: { existing?: Ticket; defa
 
   async function remove() {
     if (!existing) return
-    if (!window.confirm(`Supprimer le ticket #${existing.number} « ${existing.title} » ?`)) return
+    if (!(await confirmer(`Supprimer le ticket #${existing.number} « ${existing.title} » ?`))) return
     // Fermeture AVANT l'attente : la suppression est optimiste, le ticket quitte le store
     // immédiatement et la modale n'aurait plus rien à éditer. L'échec reste signalé par le toast.
     closeEditor()

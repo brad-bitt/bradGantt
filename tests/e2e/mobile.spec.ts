@@ -28,13 +28,10 @@ async function deleteOwnProject(page: Page, name: string) {
   const card = page.getByRole('article', { name, exact: true })
   if ((await card.count()) === 0) return
   await expect(card).toHaveCount(1)
-  page.once('dialog', (d) => {
-    // Le message de confirmation cite le projet visé : on vérifie que c'est bien le nôtre.
-    expect(d.message()).toContain(name)
-    void d.accept()
-  })
   await card.getByRole('button', { name: 'Actions du projet' }).click()
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  // La question cite le projet visé : on vérifie que c'est bien le nôtre.
+  await page.getByRole('dialog', { name: `Supprimer « ${name} » et toutes ses tâches ?` }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(card).toHaveCount(0)
 }
 

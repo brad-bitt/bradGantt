@@ -7,6 +7,7 @@ import { getGanttCommands } from '@/lib/gantt/client-commands'
 import { parseDate } from '@/lib/gantt/dates'
 import type { ContextMenuState, MenuTarget, Task } from '@/lib/gantt/types'
 import { cn } from '@/lib/utils'
+import { confirmer } from '@/lib/confirm/store'
 
 /**
  * Ouvre le menu contextuel sur `target`, à la position du clic. Pour un lecteur, ne fait RIEN
@@ -68,11 +69,11 @@ export function buildMenuItems(target: MenuTarget, tasks: Record<string, Task>):
     id: 'delete',
     label: task.type === 'group' ? 'Supprimer le groupe et ses tâches' : 'Supprimer',
     danger: true,
-    run: () => {
+    run: async () => {
       const label = task.type === 'group'
         ? `Supprimer le groupe « ${task.title} » et toutes ses tâches ?`
         : `Supprimer « ${task.title} » ?`
-      if (!window.confirm(label)) return
+      if (!(await confirmer(label))) return
       store.select(null)
       return cmd().deleteTask(task.id)
     },

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { TicketCard } from '@/components/tickets/TicketCard'
 import { useTicketsStore } from '@/lib/tickets/store'
 import { makeTicket } from '../../lib/tickets/fixtures'
+import { monterConfirmation, repondreA } from '../../helpers/confirmation'
 
 const updateTicket = vi.fn().mockResolvedValue(true)
 const deleteTicket = vi.fn().mockResolvedValue(true)
@@ -62,13 +63,13 @@ describe('TicketCard', () => {
 
   it('« Supprimer » demande confirmation avant de supprimer', async () => {
     hydrate()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<TicketCard ticket={todo} onPointerDown={() => {}} />)
+    monterConfirmation()
     await userEvent.click(screen.getByRole('button', { name: 'Actions du ticket #1' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
-    expect(confirm).toHaveBeenCalledWith('Supprimer le ticket #1 « Alpha » ?')
+    expect(deleteTicket).not.toHaveBeenCalled()
+    await repondreA('Supprimer le ticket #1 « Alpha » ?', 'Supprimer')
     expect(deleteTicket).toHaveBeenCalledWith('a')
-    confirm.mockRestore()
   })
 
   // Review Focus 1 : le menu vit sur une carte qu'on glisse et qu'on double-clique.

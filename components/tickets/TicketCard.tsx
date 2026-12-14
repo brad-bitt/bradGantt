@@ -7,6 +7,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Menu, type MenuEntry } from '@/components/ui/Menu'
 import { STATUS_SWATCH } from './status'
 import { cn } from '@/lib/utils'
+import { confirmer } from '@/lib/confirm/store'
 
 /** Flèches de statut : commandes d'objet, niveau 3 — elles ne réclament rien au repos. */
 const ARROW = 'size-6 rounded-control text-xs leading-none text-ink-soft hover:bg-paper hover:text-ink focus-ring'
@@ -29,8 +30,8 @@ export function TicketCard({ ticket, onPointerDown }: {
     void getTicketCommands().updateTicket(ticket.id, { status: to })
   }
 
-  function remove() {
-    if (!window.confirm(`Supprimer le ticket #${ticket.number} « ${ticket.title} » ?`)) return
+  async function remove() {
+    if (!(await confirmer(`Supprimer le ticket #${ticket.number} « ${ticket.title} » ?`))) return
     void getTicketCommands().deleteTicket(ticket.id)
   }
 

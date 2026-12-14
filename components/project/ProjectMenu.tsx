@@ -4,6 +4,7 @@ import { Menu, type MenuEntry } from '@/components/ui/Menu'
 import { RenameProjectDialog } from './RenameProjectDialog'
 import { deleteProject, setTicketsEnabled } from '@/app/(app)/(accueil)/projects/actions'
 import { toast } from '@/lib/toast/store'
+import { confirmer } from '@/lib/confirm/store'
 
 export interface ProjectMenuProps {
   projectId: string
@@ -32,8 +33,8 @@ export function ProjectMenu({ projectId, projectName, ticketsEnabled, leaveOnDel
     })
   }
 
-  function remove() {
-    if (!window.confirm(`Supprimer « ${projectName} » et toutes ses tâches ?`)) return
+  async function remove() {
+    if (!(await confirmer(`Supprimer « ${projectName} » et toutes ses tâches ?`))) return
     start(async () => {
       // Avec `leaveOnDelete`, l'action redirige : la promesse ne revient pas avec un résultat.
       const res = await deleteProject(projectId, leaveOnDelete)

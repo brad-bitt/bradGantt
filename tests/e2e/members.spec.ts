@@ -48,8 +48,8 @@ test('owner : ajouter un membre existant, changer son rôle, le retirer', async 
   await davePage.goto(url)
   await expect(davePage.getByRole('button', { name: '+ Tâche' })).toBeVisible()
 
-  page.once('dialog', (d) => d.accept())
   await dave.getByRole('button', { name: 'Retirer' }).click()
+  await page.getByRole('dialog', { name: /^Retirer .* du projet \?$/ }).getByRole('button', { name: 'Retirer' }).click()
   await expect(memberItems(page)).toHaveCount(1)
 
   // Et le retrait lui reprend l'accès, pas seulement la ligne dans la liste.

@@ -4,6 +4,7 @@ import { TaskEditor } from '@/components/gantt/TaskEditor'
 import { useGanttStore } from '@/lib/gantt/store'
 import type { Role, Task } from '@/lib/gantt/types'
 import { makeTask } from '../../lib/gantt/fixtures'
+import { monterConfirmation, repondreA } from '../../helpers/confirmation'
 
 const createTask = vi.fn()
 const updateTask = vi.fn()
@@ -280,41 +281,35 @@ describe('TaskEditor : modification', () => {
 })
 
 describe('TaskEditor : suppression', () => {
-  let confirmSpy: ReturnType<typeof vi.spyOn>
-
-  beforeEach(() => {
-    confirmSpy = vi.spyOn(window, 'confirm')
-  })
-  afterEach(() => { confirmSpy.mockRestore() })
-
   it('supprime après confirmation et referme la modale', async () => {
-    confirmSpy.mockReturnValue(true)
     hydrate([makeTask({ id: 't1', title: 'Cadrage' })])
     render(<TaskEditor />)
+    monterConfirmation()
     open({ mode: 'edit', taskId: 't1' })
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
-    expect(confirmSpy).toHaveBeenCalledWith('Supprimer « Cadrage » ?')
+    await repondreA('Supprimer « Cadrage » ?', 'Supprimer')
     expect(deleteTask).toHaveBeenCalledWith('t1')
     expect(useGanttStore.getState().editor).toBeNull()
   })
 
   it('ne supprime rien si la confirmation est refusée', async () => {
-    confirmSpy.mockReturnValue(false)
     hydrate([makeTask({ id: 't1', title: 'Cadrage' })])
     render(<TaskEditor />)
+    monterConfirmation()
     open({ mode: 'edit', taskId: 't1' })
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    await repondreA('Supprimer « Cadrage » ?', 'Annuler')
     expect(deleteTask).not.toHaveBeenCalled()
     expect(useGanttStore.getState().editor).not.toBeNull()
   })
 
   it('prévient qu\'un groupe emporte ses tâches', async () => {
-    confirmSpy.mockReturnValue(false)
     hydrate([makeTask({ id: 'g1', type: 'group', title: 'Phase 1' })])
     render(<TaskEditor />)
+    monterConfirmation()
     open({ mode: 'edit', taskId: 'g1' })
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
-    expect(confirmSpy).toHaveBeenCalledWith('Supprimer le groupe « Phase 1 » et toutes ses tâches ?')
+    expect(await screen.findByRole('dialog', { name: 'Supprimer le groupe « Phase 1 » et toutes ses tâches ?' })).toBeInTheDocument()
   })
 
   it('ne propose pas la suppression à la création', () => {

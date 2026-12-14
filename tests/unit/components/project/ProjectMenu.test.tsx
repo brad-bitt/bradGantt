@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ProjectMenu } from '@/components/project/ProjectMenu'
 import { useToastStore } from '@/lib/toast/store'
+import { monterConfirmation, repondreA } from '../../helpers/confirmation'
 
 const mockDelete = vi.fn()
 const mockSetTickets = vi.fn()
@@ -44,20 +45,19 @@ describe('ProjectMenu', () => {
   })
 
   it('« Supprimer » demande confirmation ; un refus ne supprime rien', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    monterConfirmation()
     await open()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
-    expect(confirm).toHaveBeenCalledWith('Supprimer « Alpha » et toutes ses tâches ?')
+    await repondreA('Supprimer « Alpha » et toutes ses tâches ?', 'Annuler')
     expect(mockDelete).not.toHaveBeenCalled()
-    confirm.mockRestore()
   })
 
   it('depuis l\'en-tête, la suppression demande au serveur de quitter la page', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    monterConfirmation()
     mockDelete.mockResolvedValue({})
     await open({ leaveOnDelete: true })
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
+    await repondreA('Supprimer « Alpha » et toutes ses tâches ?', 'Supprimer')
     expect(mockDelete).toHaveBeenCalledWith('p1', true)
-    confirm.mockRestore()
   })
 })

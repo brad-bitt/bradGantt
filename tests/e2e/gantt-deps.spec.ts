@@ -103,8 +103,8 @@ test('Suppr supprime la tâche sélectionnée après confirmation, Échap désé
   await expect(page.locator('[data-task-id]')).toHaveCount(2)
 
   await a.click()
-  page.once('dialog', (d) => d.accept())
   await page.keyboard.press('Delete')
+  await page.getByRole('dialog', { name: /^Supprimer « / }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(page.locator('[data-task-id]')).toHaveCount(1)
 
   await page.reload()

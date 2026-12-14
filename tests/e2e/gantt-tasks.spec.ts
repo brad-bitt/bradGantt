@@ -61,8 +61,8 @@ test('créer, éditer puis supprimer une tâche', async ({ page }) => {
   await page.locator('[data-task-id]', { hasText: 'Maquettes v2' }).dblclick()
   await expect(page.getByRole('dialog').getByLabel('Avancement')).toHaveValue('40')
 
-  page.once('dialog', (d) => d.accept())
-  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: 'Modifier la tâche' }).getByRole('button', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: 'Supprimer « Maquettes v2 » ?' }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(page.locator('[data-task-id]')).toHaveCount(0)
 
   // Supprimer sa dernière tâche ne doit pas laisser une grille rigoureusement nue : la carte
@@ -141,11 +141,9 @@ test('un groupe s\'édite depuis la sidebar et sa suppression emporte ses tâche
   await expect(edition.getByLabel('Type')).toHaveCount(0) // un groupe ne change pas de type
   await expect(edition.getByLabel('Fin')).toHaveCount(0) // ses bornes viennent de ses enfants
 
-  let confirmation = ''
-  page.once('dialog', (d) => { confirmation = d.message(); void d.accept() })
   await edition.getByRole('button', { name: 'Supprimer' }).click()
+  await page.getByRole('dialog', { name: /et toutes ses tâches \?$/ }).getByRole('button', { name: 'Supprimer' }).click()
   await expect(page.locator('[data-row-task-id]')).toHaveCount(0)
-  expect(confirmation).toContain('et toutes ses tâches')
 
   // La cascade a bien emporté la tâche enfant en base, pas seulement à l'écran.
   await page.reload()

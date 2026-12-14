@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
 import { Toaster } from '@/components/ui/Toast'
+import { ConfirmHost } from '@/components/ui/ConfirmHost'
 import { THEME_BOOT_SCRIPT } from '@/components/layout/ThemeToggle'
 import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar'
 
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {children}
         <Toaster />
+        <ConfirmHost />
         <ServiceWorkerRegistrar />
       </body>
     </html>
