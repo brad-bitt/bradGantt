@@ -5,7 +5,8 @@ import { GanttToolbar } from './GanttToolbar'
 import { GanttView } from './GanttView'
 import { GanttSummary } from './GanttSummary'
 import { ListeTaches } from './ListeTaches'
-import { useVue } from '@/lib/gantt/vue'
+import { useVue, useTelephone } from '@/lib/gantt/vue'
+import { EmptyProject } from './EmptyProject'
 import { useTempsReel } from '@/lib/gantt/temps-reel'
 import { ContextMenu } from './ContextMenu'
 import { TaskEditor } from './TaskEditor'
@@ -19,6 +20,7 @@ export function GanttPage({ payload }: { payload: HydratePayload }) {
   const ready = useGanttStore((s) => s.projectId === payload.projectId)
   const vue = useVue()
   const vide = useGanttStore((s) => Object.keys(s.tasks).length === 0)
+  const telephone = useTelephone()
 
   useEffect(() => { hydrate(payload) }, [hydrate, payload])
   useTempsReel(ready ? payload.projectId : '')
@@ -29,8 +31,11 @@ export function GanttPage({ payload }: { payload: HydratePayload }) {
     // soustraction en dur se trompait dès que l'en-tête passait sur deux rangées.
     <div className="flex min-h-0 flex-1 flex-col">
       <GanttToolbar />
-      {/* Un projet vide montre toujours la frise : c'est elle qui porte l'écran d'accueil. */}
-      {vue === 'liste' && !vide ? <ListeTaches /> : <GanttView />}
+      {/* Un projet vide : au bureau, la carte d'accueil se pose sur la frise ; sur téléphone, elle
+          prend tout l'écran — posée sur la frise, la colonne des tâches la recouvrait. */}
+      {vide && telephone ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-3"><EmptyProject autonome /></div>
+      ) : vue === 'liste' && !vide ? <ListeTaches /> : <GanttView />}
       <GanttSummary />
       <TaskEditor />
       <ContextMenu />

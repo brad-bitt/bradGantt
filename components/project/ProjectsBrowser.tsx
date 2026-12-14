@@ -57,7 +57,7 @@ export function ProjectsBrowser({ projects }: { projects: ProjectListItem[] }) {
             placeholder="Chercher un projet…"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
-            className="h-9 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm focus-ring sm:max-w-xs"
+            className="h-10 w-full min-w-0 rounded-control border border-line bg-surface px-3 text-base focus-ring sm:h-9 sm:w-auto sm:max-w-xs sm:flex-1 sm:text-sm"
           />
         </div>
       )}

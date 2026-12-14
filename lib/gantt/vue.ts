@@ -53,3 +53,16 @@ export function useVue(): Vue {
   }, [lu, lire])
   return choix ?? (telephone ? 'liste' : 'frise')
 }
+
+/** Vrai sur un écran de téléphone (moins de 640 px de large), suivi au redimensionnement. */
+export function useTelephone(): boolean {
+  const [tel, setTel] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia(TELEPHONE)
+    const suivre = () => setTel(mq.matches)
+    suivre()
+    mq.addEventListener('change', suivre)
+    return () => mq.removeEventListener('change', suivre)
+  }, [])
+  return tel
+}

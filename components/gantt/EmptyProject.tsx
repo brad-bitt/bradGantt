@@ -8,7 +8,7 @@ import { setJourJ as enregistrerJourJ } from '@/app/(app)/(accueil)/projects/act
 import { applyTemplate } from '@/lib/gantt/apply-template'
 import { Button } from '@/components/ui/Button'
 import { MiniGantt } from '@/components/project/MiniGantt'
-import { useGanttView } from './GanttView'
+import { useGanttViewOptionnel } from './GanttView'
 
 /**
  * Écran d'accueil d'un projet sans aucune tâche.
@@ -25,13 +25,16 @@ import { useGanttView } from './GanttView'
  * hors du champ (mesuré à x = -639 sur un projet neuf) et on atterrirait sur une grille nue sans
  * la moindre indication ; ici, elle reste au même endroit quel que soit le défilement horizontal.
  */
-export function EmptyProject() {
+export function EmptyProject({ autonome = false }: { autonome?: boolean } = {}) {
   const canEdit = useGanttStore(selectCanEdit)
   const openEditor = useGanttStore((s) => s.openEditor)
   const today = useGanttStore((s) => s.today)
   // Sur un écran étroit, la carte couvre la sidebar (vide, par définition) et prend toute la
   // largeur ; au bureau, elle se pose à droite de la colonne des tâches.
-  const { sidebarWidth, compact } = useGanttView()
+  // Seule (sur téléphone), hors de la frise : ni sidebar à éviter, ni défilement à suivre.
+  const vue = useGanttViewOptionnel()
+  const sidebarWidth = vue?.sidebarWidth ?? 0
+  const compact = vue?.compact ?? true
   // Identifiant du modèle en cours d'application : les autres boutons se désactivent, et la
   // carte disparaît d'elle-même dès la première ligne créée.
   const [applying, setApplying] = useState<string | null>(null)
@@ -56,8 +59,10 @@ export function EmptyProject() {
   return (
     <div
       data-testid="gantt-empty"
-      className="pointer-events-auto sticky w-fit max-w-3xl space-y-5 rounded-card border border-line bg-surface p-4 sm:p-6"
-      style={compact ? { left: 12, maxWidth: 'calc(100vw - 24px)' } : { left: sidebarWidth + 16 }}
+      className={autonome
+        ? 'mx-auto max-w-3xl space-y-5 rounded-card border border-line bg-surface p-4 sm:p-6'
+        : 'pointer-events-auto sticky w-fit max-w-3xl space-y-5 rounded-card border border-line bg-surface p-4 sm:p-6'}
+      style={autonome ? undefined : compact ? { left: 12, maxWidth: 'calc(100vw - 24px)' } : { left: sidebarWidth + 16 }}
     >
       <h2 className="text-2xl">Ce projet est vide</h2>
       {canEdit ? (
@@ -69,7 +74,7 @@ export function EmptyProject() {
           {/* Premier contact avec un Gantt : le comprendre en une minute, ou l'essayer sur un
               projet d'exemple dont chaque ligne enseigne un geste. */}
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-paper p-3">
-            <p className="min-w-0 flex-1 text-sm">Première fois avec un diagramme de Gantt ?</p>
+            <p className="min-w-0 basis-full text-sm sm:basis-0 sm:flex-1">Première fois avec un diagramme de Gantt ?</p>
             <Button size="sm" variant="secondary" onClick={() => ouvrirAide('guide')}>Le Gantt en 1 minute</Button>
             <Button size="sm" variant="secondary" disabled={applying !== null} onClick={() => pickTemplate(EXEMPLE.id)}>
               {applying === EXEMPLE.id ? 'Création…' : 'Découvrir avec un exemple'}

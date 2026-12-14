@@ -1,4 +1,5 @@
 'use client'
+import { cn } from '@/lib/utils'
 import { ROW_HEIGHT } from '@/lib/gantt/geometry'
 import { useGanttStore } from '@/lib/gantt/store'
 import { useGanttView } from './GanttView'
@@ -14,7 +15,10 @@ export function Sidebar() {
     // la place visée a changé, il n'y a donc rien à annuler.
     <div
       data-testid="gantt-sidebar"
-      className="sticky left-0 z-20 touch-none border-r border-line bg-surface"
+      // `z-[25]` : au-dessus des poignées de lien des barres (z-20) qui passent dessous en
+      // défilant, au-dessous de l'en-tête collant (z-30). Sur téléphone, pas de poignée de
+      // réordonnancement, donc pas de `touch-none` : le doigt doit pouvoir faire défiler la liste.
+      className={cn('sticky left-0 z-[25] border-r border-line bg-surface', !compact && 'touch-none')}
       style={{ width: sidebarWidth, minWidth: sidebarWidth }}
       onPointerMove={reorder.onPointerMove}
       onPointerUp={reorder.onPointerUp}

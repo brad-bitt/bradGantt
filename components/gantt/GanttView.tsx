@@ -49,6 +49,11 @@ export function useGanttView() {
   return ctx
 }
 
+/** Comme `useGanttView`, mais `null` hors de la frise (la carte d'un projet vide, seule sur téléphone). */
+export function useGanttViewOptionnel() {
+  return useContext(GanttViewContext)
+}
+
 export function GanttView() {
   const projectId = useGanttStore((s) => s.projectId)
   const tasks = useGanttStore((s) => s.tasks)
