@@ -46,14 +46,15 @@ test('clic droit sur une tâche : dupliquer, puis supprimer avec confirmation', 
 
   // Suppression depuis la BARRE cette fois (le menu s'ouvre aussi sur la frise), refusée puis acceptée.
   const bar = page.locator('[data-task-id]', { hasText: 'Cadrage (copie)' })
-  page.once('dialog', (d) => d.dismiss())
+  const question = page.getByRole('dialog', { name: 'Supprimer « Cadrage (copie) » ?' })
   await bar.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await question.getByRole('button', { name: 'Annuler' }).click()
   await expect(page.locator('[data-row-task-id]')).toHaveCount(2)
 
-  page.once('dialog', (d) => d.accept())
   await bar.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await question.getByRole('button', { name: 'Supprimer' }).click()
   await expect(page.locator('[data-row-task-id]')).toHaveCount(1)
 })
 

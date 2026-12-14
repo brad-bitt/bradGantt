@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { STATUS_LABELS, TICKET_STATUS_BADGE } from '@/lib/tickets/types'
 import { cn } from '@/lib/utils'
+import { confirmer } from '@/lib/confirm/store'
 
 const TITLES: Record<TaskType, { create: string; edit: string }> = {
   task: { create: 'Nouvelle tâche', edit: 'Modifier la tâche' },
@@ -189,7 +190,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
     const label = existing.type === 'group'
       ? `Supprimer le groupe « ${existing.title} » et toutes ses tâches ?`
       : `Supprimer « ${existing.title} » ?`
-    if (!window.confirm(label)) return
+    if (!(await confirmer(label))) return
     // Fermeture AVANT l'attente : la suppression est optimiste, la tâche quitte le store
     // immédiatement et la modale n'aurait plus rien à éditer. Fermer après ferait clignoter la
     // modale sur un échec (le rollback recrée la tâche, donc le formulaire, avant qu'on le

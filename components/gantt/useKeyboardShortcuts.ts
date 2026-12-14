@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { useGanttStore, selectHighlightActive } from '@/lib/gantt/store'
 import { getGanttCommands } from '@/lib/gantt/client-commands'
+import { confirmer } from '@/lib/confirm/store'
 
 /**
  * Vrai si la frappe est destinée à une saisie. Sans ce garde-fou, effacer un caractère du titre
@@ -46,7 +47,7 @@ export function useKeyboardShortcuts() {
           const label = t.type === 'group'
             ? `Supprimer le groupe « ${t.title} » et toutes ses tâches ?`
             : `Supprimer « ${t.title} » ?`
-          if (!window.confirm(label)) return
+          if (!(await confirmer(label))) return
           await cmd.deleteTask(t.id)
         }
         s.select(null)

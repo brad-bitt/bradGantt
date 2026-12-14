@@ -10,6 +10,7 @@ import { ROLE_BADGE, ROLE_LABELS } from '@/lib/projects/roles'
 import type { Member } from '@/lib/gantt/types'
 import type { InviteRole } from '@/lib/invitations/types'
 import { changeMemberRole, removeMember } from '@/app/(app)/(projet)/projects/[id]/members-actions'
+import { confirmer } from '@/lib/confirm/store'
 
 export function MemberRow({ member, projectId, isOwner }: { member: Member; projectId: string; isOwner: boolean }) {
   const router = useRouter()
@@ -25,8 +26,8 @@ export function MemberRow({ member, projectId, isOwner }: { member: Member; proj
       else router.refresh()
     })
   }
-  function remove() {
-    if (!window.confirm(`Retirer ${member.displayName} du projet ?`)) return
+  async function remove() {
+    if (!(await confirmer(`Retirer ${member.displayName} du projet ?`, { confirmLabel: 'Retirer', detail: 'Tu pourras l\'inviter de nouveau.' }))) return
     start(async () => {
       const res = await removeMember(projectId, member.userId)
       if (res.error) toast.error(res.error)

@@ -4,6 +4,7 @@ import { ContextMenu } from '@/components/gantt/ContextMenu'
 import { useGanttStore } from '@/lib/gantt/store'
 import type { MenuTarget, Role, Task } from '@/lib/gantt/types'
 import { makeTask, makeDep } from '../../lib/gantt/fixtures'
+import { monterConfirmation, repondreA } from '../../helpers/confirmation'
 
 const deleteTask = vi.fn()
 const unlinkTasks = vi.fn()
@@ -43,7 +44,6 @@ beforeEach(() => {
   unlinkTasks.mockReset().mockResolvedValue(true)
   duplicateTask.mockReset().mockResolvedValue(makeTask())
   toggleGroup.mockReset().mockResolvedValue(true)
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
 describe('ContextMenu', () => {
@@ -95,18 +95,21 @@ describe('ContextMenu', () => {
     render(<ContextMenu />)
     act(() => { useGanttStore.getState().select({ kind: 'task', id: 'a' }) })
     open({ kind: 'task', id: 'a' })
+    monterConfirmation()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
-    expect(window.confirm).toHaveBeenCalledWith('Supprimer « Ateliers » ?')
+    expect(deleteTask).not.toHaveBeenCalled()
+    await repondreA('Supprimer « Ateliers » ?', 'Supprimer')
     expect(deleteTask).toHaveBeenCalledWith('a')
     expect(useGanttStore.getState().selection).toBeNull()
   })
 
   it('« Supprimer » refusé ne fait rien', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
     hydrate([group, task, milestone])
     render(<ContextMenu />)
+    monterConfirmation()
     open({ kind: 'task', id: 'a' })
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer' }))
+    await repondreA('Supprimer « Ateliers » ?', 'Annuler')
     expect(deleteTask).not.toHaveBeenCalled()
   })
 
