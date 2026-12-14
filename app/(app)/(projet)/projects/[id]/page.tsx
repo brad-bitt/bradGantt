@@ -17,7 +17,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   // `maybeSingle` plutôt que `single` : l'absence de ligne n'est pas une erreur ici, c'est le cas nominal
   // d'un identifiant inconnu ou d'un projet auquel on n'a pas accès (les deux se répondent par un 404,
   // volontairement indistinguables pour ne pas divulguer l'existence d'un projet).
-  const { data: project, error: projectError } = await supabase.from('projects').select('id, name, tickets_enabled').eq('id', id).maybeSingle()
+  const { data: project, error: projectError } = await supabase.from('projects').select('*').eq('id', id).maybeSingle()
   // Un échec technique n'est PAS une absence de ligne : le confondre avec un 404 ferait croire à
   // l'utilisateur que son projet n'existe plus. Le message reste générique (il ne dit rien de
   // l'existence du projet), seule la cause technique part au journal serveur.
@@ -94,6 +94,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           })),
         ),
         today: todayISO(),
+        // `?? null` : une base pas encore migrée n'a pas la colonne.
+        jourJ: (project as { jour_j?: string | null }).jour_j ?? null,
       }}
     />
   )

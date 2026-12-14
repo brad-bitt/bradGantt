@@ -58,6 +58,7 @@ export function GanttView() {
   const dragState = useGanttStore((s) => s.drag)
   const zoom = useGanttStore((s) => s.zoom)
   const today = useGanttStore((s) => s.today)
+  const jourJ = useGanttStore((s) => s.jourJ)
   const canEdit = useGanttStore(selectCanEdit)
   const select = useGanttStore((s) => s.select)
   const scrollTarget = useGanttStore((s) => s.scrollTarget)
@@ -117,8 +118,8 @@ export function GanttView() {
   const visibleTimelineWidth = Math.max((viewportWidth ?? 0) - sidebarWidth, 0)
 
   const layout = useMemo(
-    () => computeLayout({ tasks, dependencies }, dragState, zoom, today, visibleTimelineWidth),
-    [tasks, dependencies, dragState, zoom, today, visibleTimelineWidth],
+    () => computeLayout({ tasks, dependencies }, dragState, zoom, today, visibleTimelineWidth, jourJ),
+    [tasks, dependencies, dragState, zoom, today, visibleTimelineWidth, jourJ],
   )
   const value = useMemo<GanttViewContextValue>(
     () => ({ layout, canEdit, drag, reorder, sidebarWidth, compact, setSidebarWidth }),

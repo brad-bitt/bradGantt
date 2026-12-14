@@ -5,7 +5,9 @@ import { requireUser } from '@/lib/auth/require-user'
 import { addDays, parseDate, todayISO } from '@/lib/gantt/dates'
 import { projectSummary } from '@/lib/gantt/summary'
 import { LATE_FILTER, visibleProjects } from '@/lib/projects/filter'
-import { ProjectCard, type ProjectListItem, type CardTask } from '@/components/project/ProjectCard'
+import type { ProjectListItem, CardTask } from '@/components/project/ProjectCard'
+import { ProjectsBrowser } from '@/components/project/ProjectsBrowser'
+import Link from 'next/link'
 import { NewProjectDialog } from '@/components/project/NewProjectDialog'
 import { NoProjects } from '@/components/project/NoProjects'
 import { ProjectsSummaryLine } from '@/components/project/ProjectsSummaryLine'
@@ -20,7 +22,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient()
   const { data } = await supabase
     .from('projects')
-    .select('id, name, created_at, tickets_enabled, memberships!inner(role, user_id)')
+    .select('*, memberships!inner(role, user_id)')
     .eq('memberships.user_id', user.id)
     .order('created_at', { ascending: false })
 
@@ -89,6 +91,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     summary: projectSummary(tasksByProject.get(p.id) ?? [], today),
     members: membersByProject.get(p.id) ?? [],
     today,
+    jourJ: (p as { jour_j?: string | null }).jour_j ?? null,
   }))
 
   // Les chiffres portent sur TOUS les projets, filtre ou non : « 2 en retard » doit rester vrai
@@ -120,7 +123,13 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         </div>
         {/* Sur un compte vide, la carte d'accueil porte déjà « Nouveau projet » : deux boutons
             noirs pour un même geste, c'est ce que la règle des trois niveaux interdit. */}
-        {projects.length > 0 && <NewProjectDialog />}
+        {projects.length > 0 && (
+          <div className="flex items-center gap-3">
+            {/* Ses tâches de tous les projets, sur une page : ce qu'on ouvre le lundi matin. */}
+            <Link href="/semaine" className="text-sm font-medium underline-offset-4 hover:underline focus-ring">Ma semaine</Link>
+            <NewProjectDialog />
+          </div>
+        )}
       </div>
 
       {projects.length === 0 ? (
@@ -130,9 +139,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         // projets ont disparu. « Tout afficher » est juste au-dessus, dans la ligne de synthèse.
         <p className="text-sm text-ink-soft">Aucun projet en retard.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p, i) => <li key={p.id} data-project-card={p.id} className="anim-carte min-w-0" style={{ '--rang': i } as React.CSSProperties}><ProjectCard project={p} /></li>)}
-        </ul>
+        <ProjectsBrowser projects={shown} />
       )}
     </main>
   )

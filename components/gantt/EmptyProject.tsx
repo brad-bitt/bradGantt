@@ -4,6 +4,7 @@ import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import { EXEMPLE, TEMPLATES, TEMPLATES_PERSO, instantiate, instantiateBackward, type ProjectTemplate } from '@/lib/gantt/templates'
 import { useGuideStore } from '@/lib/guide/store'
 import { Input } from '@/components/ui/Input'
+import { setJourJ as enregistrerJourJ } from '@/app/(app)/(accueil)/projects/actions'
 import { applyTemplate } from '@/lib/gantt/apply-template'
 import { Button } from '@/components/ui/Button'
 import { MiniGantt } from '@/components/project/MiniGantt'
@@ -40,7 +41,15 @@ export function EmptyProject() {
 
   async function pickTemplate(id: string) {
     setApplying(id)
-    await applyTemplate(id, id === EXEMPLE.id ? undefined : jourJ || undefined)
+    const date = id === EXEMPLE.id ? undefined : jourJ || undefined
+    await applyTemplate(id, date)
+    // Le jour J choisi devient celui du projet (le propriétaire seul peut l'écrire) : la frise
+    // le marque et compte à rebours.
+    const st = useGanttStore.getState()
+    if (date && st.myRole === 'owner') {
+      const res = await enregistrerJourJ(st.projectId, date)
+      if (!res.error && !res.fieldError) st.setJourJ(date)
+    }
     setApplying(null)
   }
 

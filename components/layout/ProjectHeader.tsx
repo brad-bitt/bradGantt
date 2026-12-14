@@ -13,6 +13,7 @@ export interface ProjectHeaderProps {
   projectId: string
   projectName: string
   ticketsEnabled: boolean
+  jourJ?: string | null
   myRole: Role
   members: Member[]
 }
@@ -26,7 +27,7 @@ export interface ProjectHeaderProps {
  * w-full` et forment la seconde rangée. Les rendre deux fois (une version par gabarit) aurait
  * doublé chaque lien dans le document.
  */
-export function ProjectHeader({ projectId, projectName, ticketsEnabled, myRole, members }: ProjectHeaderProps) {
+export function ProjectHeader({ projectId, projectName, ticketsEnabled, jourJ = null, myRole, members }: ProjectHeaderProps) {
   const isOwner = myRole === 'owner'
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-line bg-paper px-4 sm:h-14 sm:flex-nowrap sm:gap-x-6 sm:px-6">
@@ -48,6 +49,7 @@ export function ProjectHeader({ projectId, projectName, ticketsEnabled, myRole, 
             projectId={projectId}
             projectName={projectName}
             ticketsEnabled={ticketsEnabled}
+            jourJ={jourJ}
             leaveOnDelete
             triggerClassName="shrink-0"
           />

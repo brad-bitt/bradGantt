@@ -19,6 +19,8 @@ export interface HydratePayload {
    * ticket complet : le backlog vit dans `lib/tickets`, sur sa propre route.
    */
   ticketsByTask?: Record<string, TicketSummary[]>
+  /** Le jour J du projet (`projects.jour_j`), s'il en a un. */
+  jourJ?: string | null
 }
 
 export interface GanttState extends GanttData {
@@ -27,6 +29,8 @@ export interface GanttState extends GanttData {
   myRole: Role
   members: Member[]
   today: string
+  jourJ: string | null
+  setJourJ: (d: string | null) => void
   /**
    * Compteur incrémenté à chaque `hydrate`. Une commande en vol le capture au départ et
    * refuse d'annuler si la valeur a changé au retour : entre-temps les données affichées
@@ -78,6 +82,8 @@ export const useGanttStore = create<GanttState>((set, get) => ({
   myRole: 'viewer',
   members: [],
   today: '1970-01-01',
+  jourJ: null,
+  setJourJ: (jourJ) => set({ jourJ }),
   epoch: 0,
   tasks: {},
   dependencies: {},
@@ -98,6 +104,7 @@ export const useGanttStore = create<GanttState>((set, get) => ({
     myRole: p.myRole,
     members: p.members,
     today: p.today,
+    jourJ: p.jourJ ?? null,
     tasks: indexById(p.tasks),
     dependencies: indexById(p.dependencies),
     ticketsEnabled: p.ticketsEnabled ?? false,

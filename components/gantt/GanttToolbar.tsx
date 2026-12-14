@@ -7,6 +7,10 @@ import { Menu } from '@/components/ui/Menu'
 import { ZoomControls } from './ZoomControls'
 import { ChoixVue } from './ChoixVue'
 import { useVue } from '@/lib/gantt/vue'
+import { compteARebours, phraseJourJ } from '@/lib/gantt/jour-j'
+import { format } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { parseDate } from '@/lib/gantt/dates'
 import { MenuAide } from '@/components/guide/AideProjet'
 
 /**
@@ -20,6 +24,8 @@ export function GanttToolbar() {
   const today = useGanttStore((s) => s.today)
   const scrollToDate = useGanttStore((s) => s.scrollToDate)
   const frise = useVue() === 'frise'
+  const jourJ = useGanttStore((s) => s.jourJ)
+  const rebours = compteARebours(jourJ, today)
   const create = (type: TaskType) => openEditor({ mode: 'create', parentId: null, type })
 
   return (
@@ -33,6 +39,18 @@ export function GanttToolbar() {
         <Button size="sm" variant="secondary" className="max-sm:hidden" onClick={() => scrollToDate(today)}>
           Aujourd&apos;hui
         </Button>
+      )}
+      {rebours && jourJ && (
+        // Le compte à rebours, toujours sous les yeux ; le toucher amène la frise au jour J.
+        <button
+          type="button"
+          data-testid="jour-j"
+          onClick={() => scrollToDate(jourJ)}
+          title={`Jour J le ${format(parseDate(jourJ), 'EEEE d MMMM yyyy', { locale: fr })}, ${phraseJourJ(jourJ, today)}`}
+          className="shrink-0 rounded-full bg-emerald/25 px-2 py-0.5 font-mono text-sm font-medium text-ink focus-ring hover:bg-emerald/40"
+        >
+          {rebours}
+        </button>
       )}
       <MenuAide />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">

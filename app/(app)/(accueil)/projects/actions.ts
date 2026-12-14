@@ -91,3 +91,43 @@ export async function setTicketsEnabled(projectId: string, enabled: boolean): Pr
   revalidateProject(projectId)
   return {}
 }
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Pose ou retire le jour J d'un projet (la date qui ne bouge pas). Même autorisation que le
+ * nom : la policy `projects_update_owner`, dont `count !== 1` rend le refus explicite.
+ */
+export async function setJourJ(projectId: string, jourJ: string | null): Promise<ActionResult> {
+  if (jourJ !== null && !ISO.test(jourJ)) return { fieldError: 'Choisis une date.' }
+  const supabase = await createClient()
+  const { error, count } = await supabase
+    .from('projects')
+    .update({ jour_j: jourJ }, { count: 'exact' })
+    .eq('id', projectId)
+  // Colonne absente : la mise à jour de la base n'a pas encore été passée.
+  if (error?.code === 'PGRST204' || error?.code === '42703') return { error: 'Le jour J n’est pas encore activé sur ce serveur.' }
+  if (error || count !== 1) return { error: 'Modification non enregistrée' }
+  revalidateProject(projectId)
+  return {}
+}
+
+/**
+ * Duplique un projet : ses lignes et ses liens, sans membres ni avancement, dans un projet neuf
+ * dont on devient propriétaire. `startDate` : le nouveau premier jour ; tout le plan glisse
+ * d'autant. La copie se fait d'un bloc en base (`duplicate_project`).
+ */
+export async function duplicateProject(projectId: string, name: string, startDate: string): Promise<ActionResult & { id?: string }> {
+  const v = validateProjectName(name)
+  if (!v.ok) return { fieldError: v.error }
+  if (!ISO.test(startDate)) return { fieldError: 'Choisis une date de début.' }
+  const supabase = await createClient()
+  const { data: first } = await supabase
+    .from('tasks').select('start_date').eq('project_id', projectId).order('start_date').limit(1).maybeSingle()
+  const shift = first ? Math.round((Date.parse(startDate) - Date.parse(first.start_date)) / 86_400_000) : 0
+  const { data, error } = await supabase.rpc('duplicate_project', { p_source: projectId, p_name: v.value, p_shift: shift })
+  if (error?.code === 'PGRST202') return { error: 'La duplication n’est pas encore activée sur ce serveur.' }
+  if (error || !data) return { error: 'Duplication impossible, réessaie.' }
+  revalidatePath('/projects')
+  return { id: data }
+}

@@ -28,6 +28,8 @@ export function computeLayout(
   zoom: Zoom,
   today: string,
   minTimelineWidth = 0,
+  /** Le jour J du projet : la frise s'étend jusqu'à lui pour pouvoir le marquer. */
+  jourJ: string | null = null,
 ): Layout {
   const tasks = Object.values(data.tasks)
   const effective: Record<string, Task> = {}
@@ -71,7 +73,8 @@ export function computeLayout(
 
   // La plage ignore les dates stockées des groupes non vides (elles ne sont pas affichées)
   const forRange = Object.values(effective).filter((t) => t.type !== 'group' || !childrenIndex.has(t.id))
-  const range = extendRangeToWidth(computeRange(forRange, today), zoom, minTimelineWidth)
+  const dated = jourJ ? [...forRange, { startDate: jourJ, endDate: jourJ }] : forRange
+  const range = extendRangeToWidth(computeRange(dated, today), zoom, minTimelineWidth)
   const rows = buildRows(Object.values(effective), childrenIndex)
   const rects: Record<string, Rect> = {}
   for (const row of rows) rects[row.task.id] = barRect(row.task, row.index, range, zoom)
