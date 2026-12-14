@@ -176,7 +176,7 @@ function Menu({ menu, onClose }: { menu: Exclude<ContextMenuState, null>; onClos
       ref={ref}
       role="menu"
       data-testid="context-menu"
-      className="fixed z-50 min-w-56 rounded-card border border-line/60 bg-surface p-1.5 shadow-float dark:border-line"
+      className="anim-menu fixed z-50 min-w-56 rounded-card border border-line/60 bg-surface p-1.5 shadow-float dark:border-line"
       style={{ left: pos.x, top: pos.y }}
       // Un clic droit SUR le menu ne doit ni rouvrir le menu natif ni fermer celui-ci.
       onContextMenu={(e) => e.preventDefault()}

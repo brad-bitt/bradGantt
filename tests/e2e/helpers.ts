@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { loadEnvConfig } from '@next/env'
 import path from 'node:path'
 
@@ -65,4 +65,13 @@ export async function createProjectWithTickets(page: Page, name: string): Promis
   await card.getByRole('button', { name: 'Actions du projet' }).click()
   await page.getByRole('menuitem', { name: 'Activer les tickets' }).click()
   await expect(card.getByRole('link', { name: /^Tickets · \d+$/ })).toBeVisible()
+}
+
+/**
+ * Attend la fin des animations de l'élément (lib/anim/mouvement.ts) : une ligne neuve arrive
+ * légèrement réduite et décalée, et une position mesurée pendant son entrée serait fausse de
+ * quelques pixels. Sans animation en cours (mouvement réduit), rend la main tout de suite.
+ */
+export async function animationsTerminees(el: Locator): Promise<void> {
+  await el.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished.catch(() => undefined))))
 }

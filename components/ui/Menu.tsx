@@ -149,7 +149,7 @@ export function Menu({ label, entries, trigger, triggerClassName, align = 'end',
           role="menu"
           aria-label={label}
           // Surface flottante (spec §4) : arrondie, ombrée, un filet pour se détacher la nuit.
-          className="fixed z-50 min-w-52 rounded-card border border-line/60 bg-surface p-1.5 text-ink shadow-float dark:border-line"
+          className="anim-menu fixed z-50 min-w-52 rounded-card border border-line/60 bg-surface p-1.5 text-ink shadow-float dark:border-line"
           style={{ top: pos.top, left: pos.left }}
           onKeyDown={onListKeyDown}
           onPointerDown={stop}

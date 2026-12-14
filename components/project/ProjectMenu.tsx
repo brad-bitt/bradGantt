@@ -5,6 +5,7 @@ import { RenameProjectDialog } from './RenameProjectDialog'
 import { deleteProject, setTicketsEnabled } from '@/app/(app)/(accueil)/projects/actions'
 import { toast } from '@/lib/toast/store'
 import { confirmer } from '@/lib/confirm/store'
+import { effacer, retablir } from '@/lib/anim/mouvement'
 
 export interface ProjectMenuProps {
   projectId: string
@@ -35,10 +36,17 @@ export function ProjectMenu({ projectId, projectName, ticketsEnabled, leaveOnDel
 
   async function remove() {
     if (!(await confirmer(`Supprimer « ${projectName} » et toutes ses tâches ?`))) return
+    // Dans la liste, la carte s'efface pendant que le serveur supprime ; un refus la rend.
+    const carte = leaveOnDelete ? null : document.querySelector(`[data-project-card="${projectId}"]`)
+    const effacement = effacer(carte)
     start(async () => {
       // Avec `leaveOnDelete`, l'action redirige : la promesse ne revient pas avec un résultat.
       const res = await deleteProject(projectId, leaveOnDelete)
-      if (res?.error) toast.error(res.error)
+      await effacement
+      if (res?.error) {
+        retablir(carte)
+        toast.error(res.error)
+      }
     })
   }
 

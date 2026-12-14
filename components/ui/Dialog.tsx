@@ -121,7 +121,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
   if (!open) return null
   return createPortal(
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/35 p-0 dark:bg-black/55 sm:items-center sm:p-4"
+      className="anim-voile fixed inset-0 z-40 flex items-end justify-center bg-black/35 p-0 dark:bg-black/55 sm:items-center sm:p-4"
       onPointerDown={stop}
       onDoubleClick={stop}
       onClick={(e) => { e.stopPropagation(); onClose() }}
@@ -132,7 +132,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
           contenu défile. Sur un téléphone, elle vient du bas, pleine largeur, coins hauts
           arrondis (spec §4). */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="flex max-h-full w-full flex-col rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
+        className="anim-fenetre flex max-h-full w-full flex-col rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
         onClick={(e) => e.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-6">
           <div className="flex min-w-0 items-center gap-3">

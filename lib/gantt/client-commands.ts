@@ -5,13 +5,14 @@ import { useGanttStore } from './store'
 import { createSupabaseRepository, type GanttRepository } from './repository'
 import { requestPushFlush } from '@/lib/push/client'
 import { createCommands, type GanttCommands } from './commands'
+import { animerSi, ganttStructurel } from '@/lib/anim/structure'
 
 let instance: GanttCommands | null = null
 
 /** Commandes branchées sur Supabase + toasts. Singleton côté navigateur. */
 export function getGanttCommands(): GanttCommands {
   if (!instance) {
-    instance = createCommands({ store: useGanttStore, repo: withAssignPush(createSupabaseRepository(createClient())), notify: toast.error })
+    instance = createCommands({ store: useGanttStore, repo: withAssignPush(createSupabaseRepository(createClient())), notify: toast.error, animate: animerSi(ganttStructurel) })
   }
   return instance
 }

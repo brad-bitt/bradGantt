@@ -41,7 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         // `whitespace-nowrap` : dans une barre qui replie ses boutons, un bouton ne se casse pas
         // en deux lignes, c'est la barre qui passe à la ligne. Casse mixte et graisse 500 : les
         // capitales n'existent plus nulle part (spec §3).
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-ui font-medium focus-ring disabled:opacity-50 disabled:pointer-events-none',
+        'anim-presse inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-ui font-medium focus-ring disabled:opacity-50 disabled:pointer-events-none',
         variants[variant],
         sizes[size],
         className,

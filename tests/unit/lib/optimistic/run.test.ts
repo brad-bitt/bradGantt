@@ -58,3 +58,17 @@ describe('createRunner', () => {
     expect(notify).toHaveBeenCalledWith('raté')
   })
 })
+
+describe('createRunner : animation', () => {
+  it('fait passer l\'application ET le retour arrière par `animate`, d\'un bloc chacun', async () => {
+    const { store, applied } = fakeStore()
+    const lots: FakeEvent[][] = []
+    const animate = vi.fn((events: FakeEvent[], apply: () => void) => { lots.push(events); apply() })
+    const run = createRunner<FakeEvent>({ store, notify: vi.fn(), errorMessage: 'raté', animate })
+
+    await run([{ type: 'a' }, { type: 'b' }], [{ type: 'b' }], async () => { throw new Error('réseau') })
+
+    expect(lots).toEqual([[{ type: 'a' }, { type: 'b' }], [{ type: 'b' }]])
+    expect(applied).toEqual([{ type: 'a' }, { type: 'b' }, { type: 'b' }])
+  })
+})

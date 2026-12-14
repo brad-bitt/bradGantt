@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { loginAs } from './helpers'
+import { animationsTerminees, loginAs } from './helpers'
 import { DRAG_THRESHOLD_PX, PX_PER_DAY, RESIZE_HANDLE_PX } from '../../lib/gantt/geometry'
 
 /** Date locale au format ISO, décalée de `n` jours — même convention que `todayISO()` côté serveur. */
@@ -38,6 +38,8 @@ async function projectWithTask(page: Page, kind: 'task' | 'milestone' = 'task'):
   // boîte non nulle pour visible, même à x négatif) : c'est le champ de vision qui compte, sans
   // quoi les coordonnées de souris calculées plus bas viseraient hors écran.
   await expect(bar).toBeInViewport()
+  // La barre neuve arrive en glissant : la mesurer pendant son entrée fausserait les positions.
+  await animationsTerminees(bar)
   return bar
 }
 

@@ -1,5 +1,5 @@
 'use client'
-import { useTransition } from 'react'
+import { useRef, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
@@ -11,8 +11,10 @@ import type { Member } from '@/lib/gantt/types'
 import type { InviteRole } from '@/lib/invitations/types'
 import { changeMemberRole, removeMember } from '@/app/(app)/(projet)/projects/[id]/members-actions'
 import { confirmer } from '@/lib/confirm/store'
+import { effacer, retablir } from '@/lib/anim/mouvement'
 
 export function MemberRow({ member, projectId, isOwner }: { member: Member; projectId: string; isOwner: boolean }) {
+  const ligne = useRef<HTMLLIElement>(null)
   const router = useRouter()
   const [pending, start] = useTransition()
   // La ligne `owner` est intouchable : pas de transfert de propriété dans cette version, et la
@@ -28,15 +30,20 @@ export function MemberRow({ member, projectId, isOwner }: { member: Member; proj
   }
   async function remove() {
     if (!(await confirmer(`Retirer ${member.displayName} du projet ?`, { confirmLabel: 'Retirer', detail: 'Tu pourras l\'inviter de nouveau.' }))) return
+    // La ligne s'efface pendant que le serveur retire le membre ; un refus la rend.
+    const effacement = effacer(ligne.current)
     start(async () => {
       const res = await removeMember(projectId, member.userId)
-      if (res.error) toast.error(res.error)
-      else router.refresh()
+      await effacement
+      if (res.error) {
+        retablir(ligne.current)
+        toast.error(res.error)
+      } else router.refresh()
     })
   }
 
   return (
-    <li className="flex items-center gap-3 py-2">
+    <li ref={ligne} data-member-row={member.userId} className="anim-carte flex items-center gap-3 py-2">
       <Avatar name={member.displayName} color={member.color} src={member.avatarUrl} size="sm" />
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{member.displayName}</p>

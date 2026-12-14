@@ -128,3 +128,33 @@
   /* Avancement : un trait de couleur pleine le long du bord bas, de la longueur de l'avancement. */
   .data-bar-progress { height: 3px; background-color: var(--bar-color); }
 }
+
+/* ===== Mouvement =====
+   Ce qui s'ouvre arrive, ce qui se remplit se remplit. Les listes (tâches, tickets) sont animées
+   en JavaScript par `lib/anim/mouvement.ts` ; ici, seulement ce qui apparaît d'un bloc.
+   Tout est rangé sous `no-preference` : un téléphone qui réduit les animations voit l'état
+   final, tout de suite. */
+@keyframes voile-entre { from { opacity: 0 } }
+@keyframes fenetre-monte { from { opacity: 0; transform: translateY(28px) } }
+@keyframes fenetre-apparait { from { opacity: 0; transform: translateY(8px) scale(0.97) } }
+@keyframes menu-apparait { from { opacity: 0; transform: translateY(-4px) scale(0.97) } }
+@keyframes toast-arrive { from { opacity: 0; transform: translateY(16px) scale(0.96) } }
+@keyframes carte-arrive { from { opacity: 0; transform: translateY(10px) } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-voile { animation: voile-entre 180ms ease-out both; }
+  .anim-fenetre { animation: fenetre-monte 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @media (min-width: 640px) {
+    .anim-fenetre { animation-name: fenetre-apparait; animation-duration: 240ms; }
+  }
+  .anim-menu { animation: menu-apparait 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: top; }
+  .anim-toast { animation: toast-arrive 280ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  /* Les cartes d'une liste arrivent l'une après l'autre ; `--rang` est posé par le composant,
+     plafonné pour qu'une longue liste n'attende pas. */
+  .anim-carte { animation: carte-arrive 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--rang, 0), 8) * 40ms); }
+  /* Un avancement qui change se remplit au lieu de sauter. */
+  .data-bar-progress, .anim-jauge { transition: width 400ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* Ce qu'on presse s'enfonce un peu. */
+  .anim-presse:active { transform: scale(0.97); }
+  .anim-presse { transition: transform 120ms ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+}
