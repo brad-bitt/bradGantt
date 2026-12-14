@@ -63,7 +63,9 @@ export function SidebarRow({ row }: { row: Row }) {
     >
       {/* Largeur réservée même pour un lecteur : sans elle, les colonnes de la sidebar se
           décaleraient d'un rôle à l'autre. */}
-      {canEdit ? (
+      {/* Sur téléphone, pas de poignée : glisser une ligne au doigt dans une colonne de 170 px
+          ne marche pas, et ses 20 px manquaient au titre (« P… »). Le ⋯ garde les commandes. */}
+      {compact ? null : canEdit ? (
         <button
           type="button"
           aria-label="Réordonner"
@@ -99,8 +101,9 @@ export function SidebarRow({ row }: { row: Row }) {
       ) : null}
       {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />}
       {task.type === 'group' && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
-      <span className={cn('min-w-0 flex-1 truncate text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
-      {task.type === 'group' && groupPct !== null && (
+      <span className={cn('min-w-0 flex-1 truncate', compact ? 'text-sm' : 'text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
+      {/* Le pourcentage d'un groupe se lit déjà sur sa barre : sur téléphone, le titre passe avant. */}
+      {task.type === 'group' && groupPct !== null && !compact && (
         <span className="shrink-0 font-mono text-xs text-ink-soft" title="Avancement du groupe">{groupPct} %</span>
       )}
       {/* Compteur de tickets, effacé en mode compact comme l'avatar : sur un téléphone, ces
