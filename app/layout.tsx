@@ -6,6 +6,8 @@ import { ConfirmHost } from '@/components/ui/ConfirmHost'
 import { THEME_BOOT_SCRIPT } from '@/components/layout/ThemeToggle'
 import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar'
 import { MiseAJour } from '@/components/pwa/MiseAJour'
+import { EcranOuverture, OUVERTURE_BOOT_SCRIPT } from '@/components/layout/Chargement'
+import { Attente } from '@/components/layout/Attente'
 
 // Fontes hébergées dans app/fonts (sous-ensemble latin de Google Fonts, licence OFL) plutôt que
 // next/font/google : le build ne dépend plus d'un téléchargement chez Google, qui a déjà échoué
@@ -56,11 +58,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Premier enfant du corps, donc exécuté avant que le reste ne soit analysé : le thème
             est en place au premier pixel peint. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Avant l'écran d'ouverture : décide, avant le premier pixel, s'il doit jouer. */}
+        <script dangerouslySetInnerHTML={{ __html: OUVERTURE_BOOT_SCRIPT }} />
+        <EcranOuverture />
         {children}
         <Toaster />
         <ConfirmHost />
         <ServiceWorkerRegistrar />
         <MiseAJour />
+        <Attente />
       </body>
     </html>
   )
