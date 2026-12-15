@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { useGanttStore } from './store'
 import { rowToDependency, rowToTask } from './repository'
@@ -52,11 +53,23 @@ export function useTempsReel(projectId: string) {
     }
 
     const filtre = `project_id=eq.${projectId}`
-    const canal = supabase
-      .channel(`projet:${projectId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: filtre }, planifier)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'dependencies', filter: filtre }, planifier)
-      .subscribe()
+    let canal: RealtimeChannel | null = null
+    // Le canal doit porter le jeton de la PERSONNE, pas la clé publique : Realtime applique la
+    // RLS de `tasks` à chaque changement, et un abonné anonyme ne voit aucune ligne — il
+    // s'abonne sans erreur et ne reçoit jamais rien. Le client ne transmet le jeton qu'aux
+    // événements SIGNED_IN / TOKEN_REFRESHED, jamais pour une session relue des cookies : on
+    // le pose donc soi-même avant de rejoindre le canal (les renouvellements suivent seuls).
+    void (async () => {
+      const { data } = await supabase.auth.getSession()
+      if (ferme) return
+      if (data.session) await supabase.realtime.setAuth(data.session.access_token)
+      if (ferme) return
+      canal = supabase
+        .channel(`projet:${projectId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: filtre }, planifier)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'dependencies', filter: filtre }, planifier)
+        .subscribe()
+    })()
 
     // Un téléphone en veille perd son canal : au retour, on relit une fois.
     const auRetour = () => { if (document.visibilityState === 'visible') planifier() }
@@ -66,7 +79,7 @@ export function useTempsReel(projectId: string) {
       ferme = true
       if (timer) clearTimeout(timer)
       document.removeEventListener('visibilitychange', auRetour)
-      supabase.removeChannel(canal)
+      if (canal) void supabase.removeChannel(canal)
     }
   }, [projectId])
 }

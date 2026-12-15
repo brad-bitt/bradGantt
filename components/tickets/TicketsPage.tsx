@@ -5,6 +5,7 @@ import { TicketsToolbar } from './TicketsToolbar'
 import { TicketBoard } from './TicketBoard'
 import { TicketList } from './TicketList'
 import { TicketEditor } from './TicketEditor'
+import { Chargement } from '@/components/layout/Chargement'
 
 export interface TicketsPageProps {
   payload: TicketsHydratePayload
@@ -33,7 +34,7 @@ export function TicketsPage({ payload, view, initialCreate }: TicketsPageProps) 
     openEditor({ mode: 'create', taskId: initialCreate.taskId })
   }, [ready, initialCreate, openEditor])
 
-  if (!ready) return <div className="p-8 font-mono">Chargement…</div>
+  if (!ready) return <Chargement message="Chargement des tickets…" patience={null} />
   return (
     // La hauteur vient du layout de projet (colonne pleine fenêtre sous l'en-tête) : une
     // soustraction en dur se trompait dès que l'en-tête passait sur deux rangées.

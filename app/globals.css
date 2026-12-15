@@ -186,3 +186,49 @@
   .guide-retard { animation: guide-retard 2.4s ease-in-out infinite; }
   .anim-astuce { animation: guide-carte 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
+
+/* ===== Chargement : le signe qui se trace =====
+   Les trois barres du logo s'allongent en escalier, restent un temps, puis se retirent par la
+   droite. `fill-box` : l'origine est celle de chaque barre, pas du carré. L'origine bascule de
+   gauche à droite pendant que la barre est entière (70 → 71 %), donc sans saut visible. */
+.charge-barre { transform-box: fill-box; transform-origin: left center; }
+@keyframes barre-trace {
+  0% { transform: scaleX(0); transform-origin: left center; }
+  32%, 70% { transform: scaleX(1); transform-origin: left center; }
+  71% { transform: scaleX(1); transform-origin: right center; }
+  100% { transform: scaleX(0); transform-origin: right center; }
+}
+@keyframes charge-respire { 50% { opacity: 0.55; } }
+@keyframes charge-apparait { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .charge-barre { animation: barre-trace 1.5s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--i, 0) * 170ms) infinite both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .charge-signe { animation: charge-respire 1.8s ease-in-out infinite; }
+}
+/* Une page rapide ne fait pas clignoter le chargement ; une page lente dit pourquoi. */
+.charge-retarde { animation: charge-apparait 200ms ease-out 150ms both; }
+.charge-patience { animation: charge-apparait 400ms ease-out 4s both; }
+
+/* ===== Écran d'ouverture =====
+   Une fois par session (script `OUVERTURE_BOOT_SCRIPT`) : le Gantt du logo se trace une fois,
+   le nom arrive, l'écran s'efface. Uniquement du CSS : il part même sans JavaScript. */
+#ouverture {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--color-paper);
+  pointer-events: none;
+  animation: ouverture-part 360ms ease-in 1.2s both;
+}
+[data-ouvert] #ouverture { display: none; }
+@keyframes ouverture-part { to { opacity: 0; visibility: hidden; } }
+@keyframes ouverture-barre { from { transform: scaleX(0); } }
+@keyframes ouverture-nom { from { opacity: 0; transform: translateY(6px); } }
+#ouverture .charge-barre { animation: ouverture-barre 480ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(80ms + var(--i, 0) * 150ms) both; }
+#ouverture .ouverture-nom { animation: ouverture-nom 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 480ms both; }
+#ouverture .charge-signe { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #ouverture { animation-delay: 0.6s; }
+  #ouverture .charge-barre, #ouverture .ouverture-nom { animation: none; }
+}
+@media print { #ouverture { display: none; } }

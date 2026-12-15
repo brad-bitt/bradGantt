@@ -235,6 +235,9 @@ test('la fenêtre « Renommer » d\'une carte passe au-dessus des cartes suivant
     const cards = page.getByRole('article')
     await expect(cards.nth(0)).toHaveAccessibleName(first)
     await expect(cards.nth(1)).toHaveAccessibleName(second)
+    // La liste arrive en flux (loading.tsx) : on mesure une fois la page posée, polices
+    // comprises, sinon un titre qui change de police décale les cartes après la mesure.
+    await page.evaluate(() => document.fonts.ready)
 
     // La fenêtre est centrée dans l'écran : on règle la hauteur pour que le « ⋯ » de la carte
     // SUIVANTE tombe à mi-hauteur, donc sous le panneau. Rendue en place, la fenêtre passait
@@ -249,6 +252,9 @@ test('la fenêtre « Renommer » d\'une carte passe au-dessus des cartes suivant
     await page.getByRole('menuitem', { name: 'Renommer' }).click()
     const dialog = page.getByRole('dialog', { name: 'Renommer le projet' })
     await expect(dialog).toBeVisible()
+    // Si une carte finit son animation d'entrée au moment du survol, Playwright réessaie en
+    // faisant défiler la page : on la ramène en haut, là où la mesure a été prise.
+    await page.evaluate(() => window.scrollTo(0, 0))
 
     const at = (await nextActions.boundingBox())!
     const x = at.x + at.width / 2

@@ -11,6 +11,7 @@ import { useTempsReel } from '@/lib/gantt/temps-reel'
 import { ContextMenu } from './ContextMenu'
 import { TaskEditor } from './TaskEditor'
 import { Astuces, FenetresAide } from '@/components/guide/AideProjet'
+import { Chargement } from '@/components/layout/Chargement'
 
 export function GanttPage({ payload }: { payload: HydratePayload }) {
   const hydrate = useGanttStore((s) => s.hydrate)
@@ -25,7 +26,7 @@ export function GanttPage({ payload }: { payload: HydratePayload }) {
   useEffect(() => { hydrate(payload) }, [hydrate, payload])
   useTempsReel(ready ? payload.projectId : '')
 
-  if (!ready) return <div className="p-8 font-mono">Chargement…</div>
+  if (!ready) return <Chargement message="Ouverture du diagramme…" patience={null} />
   return (
     // La hauteur vient du layout de projet (colonne pleine fenêtre sous l'en-tête) : une
     // soustraction en dur se trompait dès que l'en-tête passait sur deux rangées.

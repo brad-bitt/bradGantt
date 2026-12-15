@@ -40,6 +40,9 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   const l: string[] = []
   l.push(`# Diagramme de Gantt : ${projectName}`, '')
   l.push(`Exporté depuis BradGantt le ${today}. Dates au format AAAA-MM-JJ, fin incluse.`, '')
+  // La consigne voyage AVEC le texte : collé dans n'importe quelle conversation, même neuve et
+  // sans mémoire de la précédente, il dit ce qu'on attend de qui le lit.
+  l.push('> **À qui relit ce planning** : donne ton avis (dates réalistes, dépendances, charge par personne, oublis, jalons), puis renvoie le planning corrigé dans ce même format, prêt à être réimporté dans BradGantt. Les règles sont en fin de texte, « Pour renvoyer des corrections ».', '')
   l.push('## En bref', '')
   if (debut && fin) l.push(`- Période : ${debut} → ${fin} (${durationDays(debut, fin)} jours)`)
   if (jourJ) {
@@ -91,7 +94,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   // Le mode d'emploi du retour : celui qui relit peut renvoyer une version corrigée que l'appli
   // sait importer (« Importer des corrections »), à condition de garder ce format.
   l.push('## Pour renvoyer des corrections', '')
-  l.push('Renvoie le planning corrigé dans ce même format : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
+  l.push('Renvoie le planning corrigé dans ce même format, en entier ou seulement les lignes qui changent sous leur titre ### : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
   l.push('- Garde la colonne Réf : c’est elle qui identifie une tâche existante. Une ligne sans Réf est une tâche à créer.')
   l.push('- Modifiable : le nom, les dates (AAAA-MM-JJ), l’avancement (en %), le responsable (un nom de la liste « Personnes »), le groupe (en déplaçant la ligne sous un autre titre ###, ou sous un titre nouveau pour créer un groupe), et « Dépend de » (des numéros # de ce même texte).')
   l.push('- Pour supprimer une tâche, écris « supprimer » dans sa colonne Type. Une tâche absente du texte n’est pas touchée.')

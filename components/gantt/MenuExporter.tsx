@@ -9,6 +9,7 @@ import { dessinerFrise } from '@/lib/export/frise'
 import { blobVersDataUrl, svgVersPng } from '@/lib/export/image'
 import { csvDuProjet } from '@/lib/export/tableur'
 import { useToastStore } from '@/lib/toast/store'
+import { avecAttente } from '@/lib/ui/attente'
 
 /** L'instant présent au format iCalendar UTC : 20261214T093000Z. */
 const maintenantIcs = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
@@ -74,7 +75,7 @@ export function MenuExporter() {
   const frise = () => dessinerFrise({ nom: projectName, ...donnees(), today, jourJ })
   const png = () => { const f = frise(); return svgVersPng(f.svg, f.largeur, f.hauteur) }
 
-  const presentation = async () => {
+  const presentation = () => avecAttente('Préparation de la présentation…', async () => {
     try {
       const { contenuPresentation, fichierPresentation } = await import('@/lib/export/presentation')
       // La diapositive porte déjà le titre : l'image garde sa légende, pas son en-tête.
@@ -85,10 +86,10 @@ export function MenuExporter() {
     } catch {
       toast('error', 'La présentation n’a pas pu être préparée. Réessaie.')
     }
-  }
+  })
 
   // L'image part au presse-papiers DANS le geste (exigence de Safari) : on lui passe la promesse.
-  const copierImage = async () => {
+  const copierImage = () => avecAttente('Préparation de l’image…', async () => {
     try {
       if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('pas de copie d’image')
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })])
@@ -101,11 +102,11 @@ export function MenuExporter() {
         toast('error', 'L’image n’a pas pu être préparée.')
       }
     }
-  }
+  })
 
-  const imagePng = async () => {
+  const imagePng = () => avecAttente('Préparation de l’image…', async () => {
     try { await livrer(await png(), 'png') } catch { toast('error', 'L’image n’a pas pu être préparée.') }
-  }
+  })
 
   const tableur = () =>
     void livrer(new Blob([csvDuProjet({ ...donnees(), members, today })], { type: 'text/csv;charset=utf-8' }), 'csv')

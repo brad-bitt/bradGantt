@@ -29,6 +29,9 @@ describe('resumePourAvis', () => {
   it('résume le projet : période, jour J, comptes, retards', () => {
     const t = projet()
     expect(t).toContain('# Diagramme de Gantt : Festival')
+    // La consigne est dans le texte lui-même : une conversation neuve sait quoi en faire.
+    expect(t).toContain('> **À qui relit ce planning** : donne ton avis')
+    expect(t).toContain('renvoie le planning corrigé dans ce même format')
     expect(t).toContain('- Période : 2026-12-01 → 2027-01-12 (43 jours)')
     expect(t).toContain('- Jour J : 2027-01-12 (dans 7 jours)')
     expect(t).toContain('- 3 tâches, 1 jalon, 1 groupe, 2 dépendances')

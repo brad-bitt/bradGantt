@@ -7,6 +7,7 @@ import { useGanttStore } from '@/lib/gantt/store'
 import { getGanttCommands } from '@/lib/gantt/client-commands'
 import { appliquerImport, lireCorrections, planifierImport, type PlanImport } from '@/lib/gantt/importCorrections'
 import { useToastStore } from '@/lib/toast/store'
+import { avecAttente } from '@/lib/ui/attente'
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`
 
@@ -63,7 +64,7 @@ export function ImporterCorrections({ open, onClose }: { open: boolean; onClose:
     if (!plan) return
     setEnCours(true)
     try {
-      const { reussis, echecs } = await appliquerImport(plan, getGanttCommands())
+      const { reussis, echecs } = await avecAttente('Application des corrections…', () => appliquerImport(plan, getGanttCommands()))
       if (echecs === 0) toast('success', `${pluriel(reussis, 'changement appliqué', 'changements appliqués')}.`)
       else toast('error', `${pluriel(reussis, 'changement appliqué', 'changements appliqués')}, ${pluriel(echecs, 'refusé', 'refusés')}.`)
     } finally {
