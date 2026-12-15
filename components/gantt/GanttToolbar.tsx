@@ -69,7 +69,7 @@ export function GanttToolbar() {
         </button>
       )}
       <MenuAide />
-      <MenuExporter onImporter={canEdit ? () => setImportOuvert(true) : undefined} />
+      <MenuExporter />
       {/* Importer une correction a son propre bouton, à côté d'« Exporter » et teinté : c'est le
           retour de l'avis, le geste qu'on cherche une fois la correction reçue. */}
       {canEdit && (
