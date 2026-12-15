@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import { computeLayout, type Layout } from '@/lib/gantt/layout'
-import { COMPACT_BREAKPOINT, HEADER_HEIGHT, dateToX, initialScrollLeft, sidebarWidthFor, xToDate } from '@/lib/gantt/geometry'
+import { COMPACT_BREAKPOINT, HEADER_HEIGHT, PX_PER_DAY, dateToX, defilementVersBarre, initialScrollLeft, sidebarWidthFor, xToDate } from '@/lib/gantt/geometry'
 import { Sidebar } from './Sidebar'
 import { TimelineHeader } from './TimelineHeader'
 import { TimelineGrid } from './TimelineGrid'
@@ -152,6 +152,15 @@ export function GanttView() {
     const el = scrollRef.current
     if (!el || !scrollTarget || viewportWidth === null || scrollTarget.seq === servedSeq.current) return
     servedSeq.current = scrollTarget.seq
+    if (scrollTarget.fin) {
+      // Une barre touchée dans la colonne des noms : on va jusqu'à elle, seulement si elle est
+      // hors champ, et en douceur — on suit des yeux le trajet de la frise.
+      const debut = dateToX(scrollTarget.date, layout.range, zoom)
+      const fin = dateToX(scrollTarget.fin, layout.range, zoom) + PX_PER_DAY[zoom]
+      const cible = defilementVersBarre(debut, fin, el.scrollLeft, el.clientWidth - sidebarWidth)
+      if (cible !== null) el.scrollTo({ left: cible, behavior: 'smooth' })
+      return
+    }
     el.scrollLeft = initialScrollLeft(dateToX(scrollTarget.date, layout.range, zoom), el.clientWidth, sidebarWidth)
   }, [scrollTarget, layout.range, zoom, viewportWidth, sidebarWidth])
 

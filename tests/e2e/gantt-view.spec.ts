@@ -205,3 +205,26 @@ test('« N en retard » met les barres en retard en évidence, Échap l\'éteint
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await expect(current).toHaveCSS('opacity', '1')
 })
+
+test('toucher une tâche dans la colonne des noms amène la frise jusqu’à sa barre', async ({ page }) => {
+  await loginAs(page, 'alice')
+  // Le projet « Festival » du seed : des barres de novembre à février, hors champ au chargement.
+  await page.goto('/projects/c0000000-0000-0000-0000-0000000000e1')
+  const scroll = page.getByTestId('gantt-scroll')
+  await expect(page.locator('[data-row-task-id]').first()).toBeVisible()
+  const avant = await scroll.evaluate((el) => el.scrollLeft)
+  const ligne = page.locator('[data-row-task-id]', { hasText: 'Démontage' })
+  const id = await ligne.getAttribute('data-row-task-id')
+  const barre = page.locator(`[data-task-id="${id}"]`)
+  // Hors champ avant le toucher…
+  const boite = await scroll.boundingBox()
+  const b0 = await barre.boundingBox()
+  expect(b0!.x).toBeGreaterThan(boite!.x + boite!.width)
+  await ligne.click()
+  // … dans le champ après, la frise ayant glissé jusqu'à elle.
+  await expect.poll(async () => {
+    const b = await barre.boundingBox()
+    return b!.x >= boite!.x + SIDEBAR_WIDTH && b!.x + b!.width <= boite!.x + boite!.width
+  }).toBe(true)
+  expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(avant)
+})

@@ -31,6 +31,7 @@ export function SidebarRow({ row }: { row: Row }) {
   })
   const cachees = useGanttStore((s) => task.type === 'group' && task.collapsed ? Object.values(s.tasks).filter((t) => t.parentId === task.id).length : 0)
   const select = useGanttStore((s) => s.select)
+  const allerALaTache = useGanttStore((s) => s.allerALaTache)
   const openEditor = useGanttStore((s) => s.openEditor)
   const assignee = useGanttStore((s) => s.members.find((m) => m.userId === task.assigneeId))
   const ticketsEnabled = useGanttStore((s) => s.ticketsEnabled)
@@ -59,7 +60,9 @@ export function SidebarRow({ row }: { row: Row }) {
       )}
       // Retrait d'enfant resserré sur un écran étroit : 32 px, c'est un quart d'une sidebar compacte.
       style={{ height: ROW_HEIGHT, paddingLeft: depth === 1 ? (compact ? 20 : 32) : 8 }}
-      onClick={() => select({ kind: 'task', id: task.id })}
+      // Toucher un nom sélectionne la tâche ET amène la frise jusqu'à sa barre : sur un téléphone,
+      // elle était souvent hors champ, et rien ne disait où chercher.
+      onClick={() => { select({ kind: 'task', id: task.id }); allerALaTache(task.id) }}
       onDoubleClick={() => canEdit && openEditor({ mode: 'edit', taskId: task.id })}
       onContextMenu={(e) => openMenu(e, { kind: 'task', id: task.id })}
     >

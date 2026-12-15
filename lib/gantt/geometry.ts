@@ -254,3 +254,15 @@ export function labelWidth(text: string): number {
 export function labelFitsInside(text: string, barWidth: number): boolean {
   return labelWidth(text) + 20 <= barWidth
 }
+
+/**
+ * Où défiler pour montrer une barre, ou `null` si elle est déjà entièrement visible. `debut` et
+ * `fin` sont ses bords en pixels de timeline ; `scrollLeft` le défilement courant ; `visible` la
+ * largeur de timeline à l'écran (sidebar collante déduite). La barre se pose au quart gauche,
+ * comme « aujourd'hui » à l'ouverture : on voit d'où elle part et ce qui la suit.
+ */
+export function defilementVersBarre(debut: number, fin: number, scrollLeft: number, visible: number): number | null {
+  if (visible <= 0) return null
+  if (debut >= scrollLeft && fin <= scrollLeft + visible) return null
+  return Math.max(0, debut - visible / 4)
+}
