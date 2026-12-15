@@ -236,6 +236,20 @@ export function planifierImport(lecture: Lecture, { tasks, dependencies, members
   const lignesAvecLiens: { id: string; ligne: LigneLue }[] = []
   const vues = new Set<string>()
 
+  // Garde-fou contre le double import : une ligne sans Réf dont le nom existe déjà dans le même
+  // groupe est cette tâche-là, pas une tâche à créer. Une tâche que le texte renomme ou supprime
+  // par sa Réf ne compte pas : son nom d'aujourd'hui sera libre après l'import.
+  const viseesParRef = new Set<string>()
+  for (const l of lecture.lignes) {
+    const t = trouver(l.ref)
+    if (t && t !== 'ambigu' && (l.type === 'supprimer' || normaliser(l.titre) !== normaliser(t.title))) viseesParRef.add(t.id)
+  }
+  const memeNom = (titre: string, parentId: string | null) =>
+    tasks.filter((t) => t.type !== 'group' && !viseesParRef.has(t.id)
+      && (t.parentId ?? null) === parentId && normaliser(t.title) === normaliser(titre))
+  /** Nom normalisé + groupe des tâches à créer : la même ligne deux fois n'en crée qu'une. */
+  const nouvellesVues = new Set<string>()
+
   for (const ligne of lecture.lignes) {
     const ici = ligne.titre
     const existante = trouver(ligne.ref)
@@ -301,7 +315,20 @@ export function planifierImport(lecture: Lecture, { tasks, dependencies, members
       if (details.length) modifications.push({ taskId: existante.id, titre: existante.title, patch, details })
       if (ligne.dependDe) lignesAvecLiens.push({ id: existante.id, ligne })
     } else {
+      const dejaLa = memeNom(ligne.titre, parentId)
+      if (dejaLa.length) {
+        // Elle reste joignable par son numéro : les liens des autres lignes la trouvent.
+        if (dejaLa.length === 1 && ligne.numero) parNumero.set(ligne.numero, dejaLa[0].id)
+        avertissements.push(`« ${ici} » : existe déjà dans ${ligne.groupe ? `« ${ligne.groupe} »` : 'hors groupe'}, pas recréée (correction déjà importée ?). Pour la modifier, garde sa Réf.`)
+        continue
+      }
+      const cleNom = `${parentId ?? ''}|${normaliser(ligne.titre)}`
+      if (nouvellesVues.has(cleNom)) {
+        avertissements.push(`« ${ici} » : deux fois dans le texte, une seule créée.`)
+        continue
+      }
       if (!ligne.debut) { avertissements.push(`« ${ici} » : nouvelle tâche sans date de début, ignorée.`); continue }
+      nouvellesVues.add(cleNom)
       const cle = `${CLE_NOUVELLE}${creations.length}`
       const qui = personne(ligne.responsable, ici)
       creations.push({

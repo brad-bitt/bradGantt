@@ -90,6 +90,60 @@ describe('importer des corrections', () => {
     expect(plan.liensAjoutes).toEqual([{ de: ID.l, vers: 'nouvelle:0', libelle: 'Budget → Affiche' }])
   })
 
+  describe('garde-fou contre le double import', () => {
+    const nouvelles = (lignes: string[], groupe = 'Logistique') => exporte().replace('## Pour renvoyer', [
+      `### ${groupe}`, '',
+      '| # | Réf | Tâche | Type | Début | Fin | Durée | Avancement | Responsable | Dépend de |',
+      '|---|---|---|---|---|---|---|---|---|---|',
+      ...lignes, '', '## Pour renvoyer',
+    ].join('\n'))
+
+    it('ne recrée pas une tâche sans Réf qui existe déjà dans le même groupe, et la relie quand même', () => {
+      const plan = importer(nouvelles([
+        '| 8 |  | sono | tâche | 2027-01-09 | 2027-01-10 | 2 j | 0 % | — | — |',
+        '| 9 |  | Balances | tâche | 2027-01-11 | 2027-01-11 | 1 j | 0 % | — | #8 |',
+      ]))
+      expect(plan.creations.map((c) => c.titre)).toEqual(['Balances'])
+      expect(plan.liensAjoutes).toEqual([{ de: ID.b, vers: 'nouvelle:0', libelle: 'Sono → Balances' }])
+      expect(plan.avertissements).toEqual(['« sono » : existe déjà dans « Logistique », pas recréée (correction déjà importée ?). Pour la modifier, garde sa Réf.'])
+    })
+
+    it('importer deux fois la même correction ne crée rien la seconde fois', () => {
+      const texte = nouvelles(['| 8 |  | Affiche | tâche | 2027-01-02 | 2027-01-06 | 5 j | 0 % | Camille | #1 |'], 'Communication')
+      expect(importer(texte).creations).toHaveLength(1)
+      // L'état après le premier import : le groupe et la tâche existent.
+      const apres = [...tasks,
+        makeTask({ id: 'eeeeeeee-0000-0000-0000-000000000000', type: 'group', title: 'Communication', parentId: null, sortOrder: 3 }),
+        makeTask({ id: 'ffffffff-0000-0000-0000-000000000000', title: 'Affiche', parentId: 'eeeeeeee-0000-0000-0000-000000000000', startDate: '2027-01-02', endDate: '2027-01-06' }),
+      ]
+      const deps = [...dependencies, { id: 'd3', projectId: 'p', fromTaskId: ID.l, toTaskId: 'ffffffff-0000-0000-0000-000000000000' }]
+      const second = planifierImport(lireCorrections(texte), { tasks: apres, dependencies: deps, members: membres })
+      expect(second.groupesACreer).toEqual([])
+      expect(second.creations).toEqual([])
+      expect(second.liensAjoutes).toEqual([])
+    })
+
+    it('crée quand même une tâche du même nom dans un autre groupe', () => {
+      const plan = importer(nouvelles(['| 8 |  | Sono | tâche | 2027-01-09 | 2027-01-10 | 2 j | 0 % | — | — |'], 'Communication'))
+      expect(plan.creations.map((c) => c.titre)).toEqual(['Sono'])
+    })
+
+    it('la même ligne deux fois dans le texte n’en crée qu’une', () => {
+      const plan = importer(nouvelles([
+        '| 8 |  | Balances | tâche | 2027-01-11 | 2027-01-11 | 1 j | 0 % | — | — |',
+        '| 9 |  | Balances | tâche | 2027-01-11 | 2027-01-11 | 1 j | 0 % | — | — |',
+      ]))
+      expect(plan.creations).toHaveLength(1)
+      expect(plan.avertissements).toEqual(['« Balances » : deux fois dans le texte, une seule créée.'])
+    })
+
+    it('un nom libéré par un renommage dans le texte peut être repris', () => {
+      let texte = remplacerLigne(exporte(), ID.b, `| 4 | ${refDe(ID.b)} | Micro | tâche | 2027-01-09 | 2027-01-10 | 2 j | 0 % | — | #3 |`)
+      texte = texte.replace('## Pour renvoyer', '### Logistique\n\n| # | Réf | Tâche | Type | Début | Fin |\n|---|---|---|---|---|---|\n| 8 |  | Sono | tâche | 2027-01-11 | 2027-01-12 |\n\n## Pour renvoyer')
+      expect(importer(texte).creations.map((c) => c.titre)).toEqual(['Sono'])
+    })
+  })
+
   it('supprime seulement ce qui est marqué « supprimer », jamais ce qui manque', () => {
     const lignes = exporte().split('\n').filter((l) => !l.includes(`| ${refDe(ID.l)} |`))
     const sansBudget = lignes.join('\n')
