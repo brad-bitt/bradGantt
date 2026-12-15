@@ -75,3 +75,14 @@ export async function createProjectWithTickets(page: Page, name: string): Promis
 export async function animationsTerminees(el: Locator): Promise<void> {
   await el.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished.catch(() => undefined))))
 }
+
+/**
+ * Change le zoom et attend la fin du passage animé (`GanttView`, animations `id: 'zoom'`) : une
+ * barre mesurée pendant que la frise se resserre aurait la mauvaise largeur.
+ */
+export async function zoomer(page: Page, nom: 'Jour' | 'Semaine' | 'Mois'): Promise<void> {
+  await page.getByRole('button', { name: nom, exact: true }).click()
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((a) => a.id === 'zoom').map((a) => a.finished.catch(() => undefined))),
+  )
+}

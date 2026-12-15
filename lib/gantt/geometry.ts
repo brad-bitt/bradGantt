@@ -266,3 +266,22 @@ export function defilementVersBarre(debut: number, fin: number, scrollLeft: numb
   if (debut >= scrollLeft && fin <= scrollLeft + visible) return null
   return Math.max(0, debut - visible / 4)
 }
+
+/**
+ * Ce que l'on regarde, en date : le jour sous le milieu de la frise visible et la fraction de ce
+ * jour. Relevé à chaque défilement, il sert à garder la même date au centre quand le zoom change
+ * — sans lui, passer de Jour à Mois ramenait la vue sur aujourd'hui, loin de ce qu'on regardait.
+ */
+export interface AncreVue { date: string; fraction: number }
+
+export function ancreDeVue(scrollLeft: number, visible: number, range: Range, zoom: Zoom): AncreVue {
+  const jours = Math.max(0, (scrollLeft + visible / 2) / PX_PER_DAY[zoom])
+  const entiers = Math.floor(jours)
+  return { date: addDays(range.start, entiers), fraction: jours - entiers }
+}
+
+/** Le défilement qui remet l'ancre au milieu de la frise visible, au zoom donné. */
+export function defilementPourAncre(ancre: AncreVue, visible: number, range: Range, zoom: Zoom): number {
+  const x = (daysBetween(range.start, ancre.date) + ancre.fraction) * PX_PER_DAY[zoom]
+  return Math.max(0, Math.round(x - visible / 2))
+}

@@ -2,7 +2,12 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import { computeLayout, type Layout } from '@/lib/gantt/layout'
-import { COMPACT_BREAKPOINT, HEADER_HEIGHT, PX_PER_DAY, dateToX, defilementVersBarre, initialScrollLeft, sidebarWidthFor, xToDate } from '@/lib/gantt/geometry'
+import { COMPACT_BREAKPOINT, HEADER_HEIGHT, PX_PER_DAY, ancreDeVue, dateToX, defilementPourAncre, defilementVersBarre, initialScrollLeft, sidebarWidthFor, xToDate, type AncreVue } from '@/lib/gantt/geometry'
+import { daysBetween } from '@/lib/gantt/dates'
+import { mouvementPermis } from '@/lib/anim/mouvement'
+
+/** Durée du passage d'un zoom à l'autre : assez pour suivre la date du centre, pas plus. */
+const DUREE_ZOOM = 320
 import { Sidebar } from './Sidebar'
 import { TimelineHeader } from './TimelineHeader'
 import { TimelineGrid } from './TimelineGrid'
@@ -139,11 +144,50 @@ export function GanttView() {
     // être plus étroit que l'écran : le navigateur ramènerait le défilement à 0. On attend donc la
     // mesure pour ne dépenser l'unique recentrage qu'une fois la timeline à sa largeur définitive.
     if (!el || viewportWidth === null) return
-    const key = `${projectId}:${zoom}`
+    // Un recentrage par PROJET : changer de zoom garde ce qu'on regardait (effet suivant).
+    const key = projectId
     if (centeredKey.current === key) return
     centeredKey.current = key
     el.scrollLeft = initialScrollLeft(dateToX(today, layout.range, zoom), el.clientWidth, sidebarWidth)
+    ancre.current = ancreDeVue(el.scrollLeft, el.clientWidth - sidebarWidth, layout.range, zoom)
   }, [projectId, zoom, today, layout.range, viewportWidth, sidebarWidth])
+
+  // La date regardée, relevée à chaque défilement. Les refs donnent la plage et le zoom DU
+  // MOMENT : le défilement qu'un zoom provoque se relève donc à la bonne échelle.
+  const ancre = useRef<AncreVue | null>(null)
+  const echelle = useRef({ range: layout.range, zoom, visible: visibleTimelineWidth })
+  echelle.current = { range: layout.range, zoom, visible: visibleTimelineWidth }
+  const releverAncre = useCallback(() => {
+    const el = scrollRef.current
+    if (!el || viewportWidth === null) return
+    const { range, zoom: z, visible } = echelle.current
+    ancre.current = ancreDeVue(el.scrollLeft, visible, range, z)
+  }, [viewportWidth])
+
+  // Changer de zoom : la même date reste au milieu, et la frise se resserre (ou s'étire) depuis
+  // elle au lieu de sauter. Avant la peinture, pour qu'aucune image ne montre le saut.
+  const zoomPrecedent = useRef(zoom)
+  const enteteRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const avant = zoomPrecedent.current
+    zoomPrecedent.current = zoom
+    const el = scrollRef.current
+    if (avant === zoom || !el || !ancre.current) return
+    const visible = el.clientWidth - sidebarWidth
+    el.scrollLeft = defilementPourAncre(ancre.current, visible, layout.range, zoom)
+    if (!mouvementPermis()) return
+    const x = (daysBetween(layout.range.start, ancre.current.date) + ancre.current.fraction) * PX_PER_DAY[zoom]
+    const depart = Math.min(1.5, Math.max(0.65, PX_PER_DAY[avant] / PX_PER_DAY[zoom]))
+    const cibles = [timelineRef.current, enteteRef.current?.lastElementChild as HTMLElement | null | undefined]
+    for (const cible of cibles) {
+      if (!cible) continue
+      cible.style.transformOrigin = `${x}px 50%`
+      cible.animate(
+        [{ transform: `scaleX(${depart})`, opacity: 0.35 }, { transform: 'scaleX(1)', opacity: 1 }],
+        { duration: DUREE_ZOOM, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', id: 'zoom' },
+      )
+    }
+  }, [zoom, layout.range, sidebarWidth])
 
   // Recentrage À LA DEMANDE (« Aujourd'hui », mise en évidence du retard). Même calcul que le
   // recentrage d'ouverture, mais déclenché par un numéro de demande : une demande servie ne se
@@ -166,7 +210,7 @@ export function GanttView() {
 
   return (
     <GanttViewContext.Provider value={value}>
-      <div ref={scrollRef} data-testid="gantt-scroll" className="relative flex-1 overflow-auto bg-paper">
+      <div ref={scrollRef} onScroll={releverAncre} data-testid="gantt-scroll" className="relative flex-1 overflow-auto bg-paper">
         {/* `min-h-full` + colonne flex : sur un projet de quelques lignes, la grille et la sidebar
             s'arrêtaient net en plein écran, laissant le fond crème nu et le bord droit de la
             sidebar interrompu. Le corps s'étire désormais jusqu'en bas du conteneur. */}
@@ -181,7 +225,7 @@ export function GanttView() {
           className="relative flex min-h-full flex-col"
           style={{ width: sidebarWidth + layout.width }}
         >
-          <div className="sticky top-0 z-30 flex" style={{ height: HEADER_HEIGHT }}>
+          <div ref={enteteRef} className="sticky top-0 z-30 flex" style={{ height: HEADER_HEIGHT }}>
             <div
               className="sticky left-0 z-40 flex items-center border-b border-r border-line bg-surface px-3 font-display font-medium"
               style={{ width: sidebarWidth, minWidth: sidebarWidth }}
