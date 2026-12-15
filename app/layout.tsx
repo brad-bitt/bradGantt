@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/Toast'
 import { ConfirmHost } from '@/components/ui/ConfirmHost'
 import { THEME_BOOT_SCRIPT } from '@/components/layout/ThemeToggle'
 import { ServiceWorkerRegistrar } from '@/components/pwa/ServiceWorkerRegistrar'
+import { MiseAJour } from '@/components/pwa/MiseAJour'
 
 // Fontes hébergées dans app/fonts (sous-ensemble latin de Google Fonts, licence OFL) plutôt que
 // next/font/google : le build ne dépend plus d'un téléchargement chez Google, qui a déjà échoué
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Toaster />
         <ConfirmHost />
         <ServiceWorkerRegistrar />
+        <MiseAJour />
       </body>
     </html>
   )
