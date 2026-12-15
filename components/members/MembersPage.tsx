@@ -6,23 +6,27 @@ import { Button } from '@/components/ui/Button'
 import { toast } from '@/lib/toast/store'
 import { MemberRow } from '@/components/project/MemberRow'
 import { InviteForm } from '@/components/project/InviteForm'
+import { LienInvitation } from '@/components/project/LienInvitation'
 import { revokeInvitation } from '@/app/(app)/(projet)/projects/[id]/members-actions'
 import { ROLE_BADGE, ROLE_LABELS } from '@/lib/projects/roles'
 import type { Member } from '@/lib/gantt/types'
-import type { PendingInvitation } from '@/lib/invitations/types'
+import type { InviteRole, PendingInvitation } from '@/lib/invitations/types'
 
 export interface MembersPageProps {
   projectId: string
   members: Member[]
   invitations: PendingInvitation[]
   isOwner: boolean
+  projectName?: string
+  lien?: { token: string; role: InviteRole } | null
+  lienIndisponible?: boolean
 }
 
 /**
  * Contenu de l'onglet « Membres », repris de l'ancienne fenêtre. Une PAGE et non plus une
  * fenêtre : elle a son URL, se partage, et ne se superpose plus au Gantt qu'elle cachait.
  */
-export function MembersPage({ projectId, members, invitations, isOwner }: MembersPageProps) {
+export function MembersPage({ projectId, members, invitations, isOwner, projectName = 'BradGantt', lien = null, lienIndisponible = false }: MembersPageProps) {
   const router = useRouter()
   const titleId = useId()
   const [, start] = useTransition()
@@ -64,6 +68,7 @@ export function MembersPage({ projectId, members, invitations, isOwner }: Member
           </section>
         )}
         {isOwner && <InviteForm projectId={projectId} />}
+        {isOwner && <LienInvitation projectId={projectId} projectName={projectName} lien={lien} indisponible={lienIndisponible} />}
       </section>
     </div>
   )
