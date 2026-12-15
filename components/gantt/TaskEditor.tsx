@@ -101,6 +101,9 @@ function changedFields(before: Task, next: TaskPatch): TaskPatch {
   const source = before as unknown as Record<string, unknown>
   for (const [key, value] of Object.entries(next)) {
     if (key === 'notes' && (source.notes ?? '') === value) continue
+    // Absente tant que la colonne n'existe pas : se lit « non ». Sans quoi une base pas encore
+    // migrée refuserait chaque enregistrement qui renverrait `a_confirmer = false`.
+    if (key === 'aConfirmer' && Boolean(source.aConfirmer) === value) continue
     if (source[key] !== value) out[key] = value
   }
   return out as TaskPatch
@@ -152,6 +155,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
   const [progress, setProgress] = useState(String(existing?.progress ?? 0))
   const [color, setColor] = useState(() => existing?.color ?? nextColor(Object.values(tasks).map((t) => t.color)))
   const [assigneeId, setAssigneeId] = useState(existing?.assigneeId ?? '')
+  const [aConfirmer, setAConfirmer] = useState(Boolean(existing?.aConfirmer))
   const [parentId, setParentId] = useState(defaultParentId ?? '')
   /**
    * « Commence après », pour un groupe : le groupe qu'il attend. Un seul ici (le cas courant,
@@ -232,8 +236,11 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
       // Comparé à l'existant par `changedFields` : une tâche dont on n'a pas touché les notes
       // n'écrit pas la colonne (une base pas encore migrée l'accepte donc toujours).
       notes: notes.trim(),
+      // Un groupe suit ses tâches : il n'a pas de date à lui à confirmer.
+      aConfirmer: !isGroup && aConfirmer,
     }
     if (!existing && !fields.notes) delete (fields as { notes?: string }).notes
+    if (!existing && !fields.aConfirmer) delete (fields as { aConfirmer?: boolean }).aConfirmer
 
     let ok: boolean
     if (existing) {
@@ -333,6 +340,18 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           </div>
         )}
         {errors.dates && <p role="alert" className="text-danger text-sm font-medium">{errors.dates}</p>}
+        {/* Une date pas encore sûre : on la pose quand même (la frise et les liens en ont besoin),
+            et on dit qu'elle est provisoire. */}
+        {!isGroup && (
+          <div data-testid="date-a-confirmer">
+            <Checkbox label="Date à confirmer" checked={aConfirmer} onChange={(e) => setAConfirmer(e.target.checked)} />
+            {aConfirmer && (
+              <p className="mt-1 pl-[26px] text-xs text-ink-soft">
+                {isMilestone ? 'Le losange sera creux' : 'La barre sera hachurée'}, et la date précédée d’un « ~ » dans la liste et les exports. Décoche quand elle est sûre.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Convertir une tâche en jalon écrase sa fin et son avancement, en un clic et sans
             retour possible : repasser en « tâche » ne rend ni l'une ni l'autre. La suppression,
@@ -578,6 +597,7 @@ function LectureTache({ task }: { task: Task }) {
       <div className="space-y-3 pb-2">
         <p className="text-sm text-ink-soft">
           {jalon || task.startDate === task.endDate ? `Le ${date(task.startDate)}` : `Du ${date(task.startDate)} au ${date(task.endDate)}`}
+          {task.aConfirmer && ' · date à confirmer'}
         </p>
         <TexteMisEnPage texte={task.notes ?? ''} />
       </div>

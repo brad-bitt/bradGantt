@@ -115,6 +115,19 @@ describe('TaskEditor : création', () => {
     expect(useGanttStore.getState().editor).toBeNull()
   })
 
+  it('une tâche neuve peut naître « à confirmer » ; un groupe n’a pas la case', async () => {
+    hydrate()
+    render(<TaskEditor />)
+    open({ mode: 'create', parentId: null, type: 'milestone' })
+    await userEvent.type(screen.getByLabelText('Titre'), 'Ventes')
+    await userEvent.click(screen.getByLabelText('Date à confirmer'))
+    expect(screen.getByText(/Le losange sera creux/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }))
+    expect(createTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ventes', aConfirmer: true }))
+    open({ mode: 'create', parentId: null, type: 'group' })
+    expect(screen.queryByLabelText('Date à confirmer')).toBeNull()
+  })
+
   it('un jalon part sur un seul jour, sans avancement ni champ « Fin »', async () => {
     hydrate()
     render(<TaskEditor />)
@@ -240,6 +253,34 @@ describe('TaskEditor : modification', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(updateTask).toHaveBeenCalledWith('t1', { title: 'Cadrage v2' })
     expect(useGanttStore.getState().editor).toBeNull()
+  })
+
+  it('cocher « Date à confirmer » l’envoie, décocher la confirme', async () => {
+    hydrate([existing()])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    await userEvent.click(screen.getByLabelText('Date à confirmer'))
+    expect(screen.getByText(/La barre sera hachurée/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { aConfirmer: true })
+
+    updateTask.mockClear()
+    hydrate([{ ...existing(), aConfirmer: true }])
+    open({ mode: 'edit', taskId: 't1' })
+    expect(screen.getByLabelText('Date à confirmer')).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Date à confirmer'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { aConfirmer: false })
+  })
+
+  it('une tâche d’avant la colonne (sans la case) n’écrit pas « non » en enregistrant', async () => {
+    hydrate([existing()])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    await userEvent.clear(screen.getByLabelText('Titre'))
+    await userEvent.type(screen.getByLabelText('Titre'), 'Cadrage v3')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { title: 'Cadrage v3' })
   })
 
   it('n\'écrit rien quand rien n\'a changé, et referme quand même', async () => {

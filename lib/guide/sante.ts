@@ -1,5 +1,5 @@
 import type { Dependency, Task } from '@/lib/gantt/types'
-import { daysBetween, durationDays } from '@/lib/gantt/dates'
+import { addDays, daysBetween, durationDays } from '@/lib/gantt/dates'
 import { conflictingDependencies } from '@/lib/gantt/scheduling'
 import { isLate } from '@/lib/gantt/summary'
 
@@ -19,6 +19,8 @@ export interface ConseilPlanning {
 export const DUREE_MAX = 14
 /** Une tâche commencée depuis plus longtemps que ça, toujours à 0 %, est sans doute oubliée. */
 const OUBLI_JOURS = 7
+/** Une date à confirmer qui arrive dans moins de ça mérite d'être fixée. */
+export const CONFIRMER_AVANT_JOURS = 30
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un)
 
@@ -61,6 +63,25 @@ export function conseilsDuPlanning({ tasks, dependencies, memberCount, today }: 
       titre: `« ${forgotten.title} » est toujours à 0 %`,
       detail: `Elle a commencé il y a ${daysBetween(forgotten.startDate, today)} jours. Un avancement à jour, même approximatif, dit au groupe où vous en êtes.`,
       taskId: forgotten.id,
+    })
+  }
+
+  // Une date à confirmer qui approche : le moment de la fixer. Celle d'une tâche commencée
+  // compte aussi tant que la tâche dure (on sait sans doute, maintenant, si elle tient).
+  const limite = addDays(today, CONFIRMER_AVANT_JOURS)
+  const floues = tasks
+    .filter((t) => t.type !== 'group' && t.aConfirmer && t.startDate <= limite && (t.type === 'milestone' ? t.startDate >= today : t.endDate >= today))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+  if (floues.length > 0) {
+    const t = floues[0]
+    const ecart = daysBetween(today, t.startDate)
+    const quand = ecart > 1 ? `dans ${ecart} jours` : ecart === 1 ? 'demain' : ecart === 0 ? 'aujourd’hui' : null
+    const autres = floues.length - 1
+    out.push({
+      id: 'a-confirmer',
+      titre: `La date de « ${t.title} » est toujours à confirmer`,
+      detail: `${quand ? `Elle arrive ${quand}.` : 'Elle a commencé.'} Fixe-la puis décoche « Date à confirmer » dans sa fiche${t.type === 'milestone' ? '' : ', ou décale-la : ce qui en dépend suivra'}.${autres ? ` ${autres} autre${autres > 1 ? 's dates à confirmer arrivent' : ' date à confirmer arrive'} d’ici ${CONFIRMER_AVANT_JOURS} jours.` : ''}`,
+      taskId: t.id,
     })
   }
 

@@ -16,7 +16,8 @@ export function MilestoneMark({ task, rect }: { task: Task; rect: Rect }) {
   return (
     <div
       data-task-id={task.id}
-      title={`${task.title} — ${task.startDate}`}
+      title={`${task.title} — ${task.aConfirmer ? `~ ${task.startDate} (date à confirmer)` : task.startDate}`}
+      data-a-confirmer={task.aConfirmer || undefined}
       // Un jalon se déplace mais ne se redimensionne pas : il tient sur un jour par contrainte
       // de base (`tasks_milestone_single_day`), et `resizeTask` le refuse déjà. Pas de poignée.
       // Un jalon n'est jamais « en retard » : pendant la mise en évidence, il recule avec le reste.
@@ -26,9 +27,10 @@ export function MilestoneMark({ task, rect }: { task: Task; rect: Rect }) {
       onDoubleClick={() => canEdit && openEditor({ mode: 'edit', taskId: task.id })}
       onContextMenu={(e) => openMenu(e, { kind: 'task', id: task.id })}
     >
+      {/* Date à confirmer : le losange est creux, son contour en pointillés de sa couleur. */}
       <div
-        className={cn('rotate-45 border border-ink-soft', selected && 'outline-2 outline-accent outline-offset-2')}
-        style={{ width: size, height: size, backgroundColor: task.color }}
+        className={cn('rotate-45 border', task.aConfirmer ? 'border-2 border-dashed bg-surface' : 'border-ink-soft', selected && 'outline-2 outline-accent outline-offset-2')}
+        style={task.aConfirmer ? { width: size, height: size, borderColor: task.color } : { width: size, height: size, backgroundColor: task.color }}
       />
       {/* Le conteneur du jalon n'a pas de bordure — contrairement à la barre, `-LINK_HANDLE_PX`
           suffit ici à poser la pastille juste à droite du losange. */}
@@ -48,7 +50,7 @@ export function MilestoneMark({ task, rect }: { task: Task; rect: Rect }) {
       )}
       {/* `ml-6` et non `ml-3` : la poignée de liaison déborde de 16 px à droite du losange et
           passait par-dessus les premières lettres du titre. */}
-      <span className="absolute left-full ml-6 whitespace-nowrap text-sm font-bold">{task.title}</span>
+      <span className="absolute left-full ml-6 whitespace-nowrap text-sm font-bold">{task.aConfirmer && <span className="font-normal text-ink-soft">~&nbsp;</span>}{task.title}</span>
     </div>
   )
 }

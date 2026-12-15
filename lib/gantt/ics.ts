@@ -52,9 +52,11 @@ export function calendrierIcs({ projectId, projectName, tasks, jourJ, stamp }: {
   }
   for (const t of tasks) {
     if (t.type === 'group') continue
-    const titre = t.type === 'milestone' ? `◆ ${t.title}` : t.title
+    // « ~ » : une date à confirmer se lit « vers le… » jusque dans l'agenda.
+    const titre = `${t.aConfirmer ? '~ ' : ''}${t.type === 'milestone' ? `◆ ${t.title}` : t.title}`
     // Les notes partent sans leurs marques (`**`, `#`…) : un agenda ne les dessine pas.
-    evenement(t.id, t.startDate, t.type === 'milestone' ? t.startDate : t.endDate, titre, [projectName, t.notes && sansMarques(t.notes)].filter(Boolean).join('\n'))
+    evenement(t.id, t.startDate, t.type === 'milestone' ? t.startDate : t.endDate, titre,
+      [projectName, t.aConfirmer && 'Date à confirmer', t.notes && sansMarques(t.notes)].filter(Boolean).join('\n'))
   }
   if (jourJ) evenement(`${projectId}-jour-j`, jourJ, jourJ, `Jour J · ${projectName}`)
   lignes.push('END:VCALENDAR')

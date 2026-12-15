@@ -66,6 +66,7 @@ export function detailsHistorique(e: EntreeHistorique): string[] {
   const type = p('type'); if (type) l.push(`Type : ${nature(String(type[0])).un.split(' ')[1]} → ${nature(String(type[1])).un.split(' ')[1]}`)
   if (d.notes) l.push('Compte rendu modifié')
   if (d.couleur) l.push('Couleur changée')
+  const flou = p('a_confirmer'); if (flou) l.push(flou[1] ? 'Date passée « à confirmer »' : 'Date confirmée')
   return l
 }
 

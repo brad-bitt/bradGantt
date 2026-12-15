@@ -15,6 +15,12 @@ export interface Task {
   assigneeId: string | null
   /** Notes libres (adresse, téléphone, devis…). Absente tant que la colonne n'existe pas en base. */
   notes?: string
+  /**
+   * Date à confirmer : la tâche garde une vraie date (frise, dépendances), mais elle est
+   * provisoire — barre hachurée, « ~ » devant la date, mention dans les exports. Absente tant
+   * que la colonne n'existe pas en base : se lit `false`.
+   */
+  aConfirmer?: boolean
   sortOrder: number
   collapsed: boolean
   updatedAt: string // ISO datetime

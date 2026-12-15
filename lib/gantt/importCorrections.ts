@@ -28,6 +28,8 @@ export interface LigneLue {
   dependDe: number[] | undefined
   /** Le groupe sous lequel la ligne est rangée ; `null` hors groupe. */
   groupe: string | null
+  /** « ~ » devant le début : date à confirmer. `undefined` sans date de début lisible : on ne touche pas. */
+  aConfirmer: boolean | undefined
 }
 
 export interface Lecture {
@@ -107,8 +109,11 @@ export function lireCorrections(texte: string): Lecture {
     const typeBrut = normaliser(val('type') ?? 'tache')
     const type: LigneLue['type'] = typeBrut.startsWith('suppr') ? 'supprimer' : typeBrut.startsWith('jalon') ? 'milestone' : 'task'
 
+    // « ~2027-03-15 » (ou « ≈ ») : une date à confirmer. Le signe se lit sur le début seulement.
+    const debutBrut = (val('debut') ?? '').trim()
+    const floue = /^[~≈]/.test(debutBrut)
     const lireDate = (cle: 'debut' | 'fin'): string | null => {
-      const v = (val(cle) ?? '').trim()
+      const v = cle === 'debut' ? debutBrut.replace(/^[~≈]\s*/, '') : (val(cle) ?? '').trim()
       if (VIDE.has(v)) return null
       if (dateValide(v)) return v
       avertissements.push(`« ${ici} » : date « ${v} » illisible (attendu AAAA-MM-JJ), ignorée.`)
@@ -154,6 +159,7 @@ export function lireCorrections(texte: string): Lecture {
       responsable,
       dependDe,
       groupe,
+      aConfirmer: debut ? floue : undefined,
     })
   }
   if (lignes.length === 0) avertissements.push('Aucun tableau de tâches reconnu dans le texte collé.')
@@ -162,7 +168,7 @@ export function lireCorrections(texte: string): Lecture {
 
 // ---------------------------------------------------------------------------------------------
 
-type Patch = Partial<Pick<Task, 'title' | 'startDate' | 'endDate' | 'progress' | 'assigneeId' | 'parentId'>>
+type Patch = Partial<Pick<Task, 'title' | 'startDate' | 'endDate' | 'progress' | 'assigneeId' | 'parentId' | 'aConfirmer'>>
 
 export interface Modification { taskId: string; titre: string; patch: Patch; details: string[] }
 export interface Creation {
@@ -176,6 +182,7 @@ export interface Creation {
   groupe: string | null
   /** Un groupe existant (son identifiant), un groupe à créer (`groupe:<nom>`), ou aucun. */
   parentId: string | null
+  aConfirmer: boolean
 }
 
 /** Préfixe d'un groupe pas encore créé, remplacé par son identifiant à l'application. */
@@ -296,6 +303,11 @@ export function planifierImport(lecture: Lecture, { tasks, dependencies, members
         delete patch.startDate; delete patch.endDate
         for (let i = details.length - 1; i >= 0; i--) if (/^(début|fin) :/.test(details[i])) details.splice(i, 1)
       }
+      // Absente en base (pas encore migrée) : se lit « non ».
+      if (ligne.aConfirmer !== undefined && ligne.aConfirmer !== Boolean(existante.aConfirmer)) {
+        patch.aConfirmer = ligne.aConfirmer
+        details.push(ligne.aConfirmer ? 'date à confirmer' : 'date confirmée')
+      }
       if (existante.type === 'task' && ligne.avancement !== null && ligne.avancement !== existante.progress) {
         patch.progress = ligne.avancement; details.push(`avancement : ${existante.progress} % → ${ligne.avancement} %`)
       }
@@ -341,6 +353,7 @@ export function planifierImport(lecture: Lecture, { tasks, dependencies, members
         assigneeId: qui ?? null,
         groupe: ligne.groupe,
         parentId,
+        aConfirmer: ligne.aConfirmer === true,
       })
       if (ligne.numero) parNumero.set(ligne.numero, cle)
       if (ligne.dependDe) lignesAvecLiens.push({ id: cle, ligne })
@@ -381,7 +394,7 @@ export function planifierImport(lecture: Lecture, { tasks, dependencies, members
 
 /** Ce dont l'application a besoin : les commandes du Gantt (`getGanttCommands`). */
 export interface CommandesImport {
-  createTask(input: { title: string; type: TaskType; startDate: string; endDate: string; parentId?: string | null; assigneeId?: string | null; progress?: number }): Promise<{ id: string } | null>
+  createTask(input: { title: string; type: TaskType; startDate: string; endDate: string; parentId?: string | null; assigneeId?: string | null; progress?: number; aConfirmer?: boolean }): Promise<{ id: string } | null>
   updateTask(taskId: string, patch: Patch): Promise<boolean>
   deleteTask(taskId: string): Promise<boolean>
   linkTasks(fromId: string, toId: string): Promise<boolean>
@@ -413,6 +426,7 @@ export async function appliquerImport(plan: PlanImport, cmd: CommandesImport): P
     const cree = await cmd.createTask({
       title: c.titre, type: c.type, startDate: c.debut, endDate: c.fin,
       parentId: resoudre(c.parentId) ?? null, assigneeId: c.assigneeId, progress: c.avancement,
+      ...(c.aConfirmer ? { aConfirmer: true } : {}),
     })
     if (cree) ids.set(c.cle, cree.id)
     compter(cree)

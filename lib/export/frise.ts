@@ -88,7 +88,8 @@ export function dessinerFrise({ nom, tasks, dependencies, today, jourJ, cadre = 
   for (const row of layout.rows) {
     const y = ENTETE_MOIS + row.index * ROW_HEIGHT
     const t = layout.effective[row.task.id] ?? row.task
-    const libelle = t.title.length > 30 ? `${t.title.slice(0, 29)}…` : t.title
+    const titre = `${t.aConfirmer && t.type !== 'group' ? '~ ' : ''}${t.title}`
+    const libelle = titre.length > 30 ? `${titre.slice(0, 29)}…` : titre
     if (row.index % 2 === 1) o.push(`<rect x="0" y="${y}" width="${largeur}" height="${ROW_HEIGHT}" fill="${c.encre}" fill-opacity="0.025"/>`)
     o.push(`<text x="${12 + row.depth * 16}" y="${y + ROW_HEIGHT / 2 + 5}" font-size="14" font-weight="${t.type === 'group' ? 700 : 400}" fill="${c.encre}">${echapper(libelle)}</text>`)
   }
@@ -96,6 +97,13 @@ export function dessinerFrise({ nom, tasks, dependencies, today, jourJ, cadre = 
 
   // La frise, dans sa fenêtre recadrée : un SVG imbriqué rogne et décale d'un coup.
   o.push(`<svg x="${LIBELLES}" y="0" width="${frise}" height="${corps}" viewBox="${x0} 0 ${frise} ${corps}" overflow="hidden">`)
+  // Un motif de hachures par couleur de tâche à confirmer : un SVG autonome n'a pas de CSS.
+  const couleursFloues = [...new Set(datees.filter((t) => t.aConfirmer && t.type === 'task').map((t) => t.color))]
+  const hachure = (couleur: string) => couleursFloues.indexOf(couleur)
+  if (couleursFloues.length) {
+    o.push('<defs>', ...couleursFloues.map((couleur, i) =>
+      `<pattern id="hachures-${i}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="8" fill="${couleur}" fill-opacity="0.55"/></pattern>`), '</defs>')
+  }
   monthCells(layout.range, zoom).forEach((m, i) => {
     if (m.x + m.width <= x0 || m.x >= x1) return
     if (i % 2 === 1) o.push(`<rect x="${m.x}" y="0" width="${m.width}" height="${corps}" fill="${c.encre}" fill-opacity="0.03"/>`)
@@ -113,7 +121,10 @@ export function dessinerFrise({ nom, tasks, dependencies, today, jourJ, cadre = 
     if (!r) continue
     if (t.type === 'milestone') {
       const cx = r.x + r.width / 2, cy = y + ROW_HEIGHT / 2
-      o.push(`<rect x="${cx - 8}" y="${cy - 8}" width="16" height="16" rx="3" fill="${t.color}" transform="rotate(45 ${cx} ${cy})"/>`)
+      // Date à confirmer : losange creux, contour en pointillés.
+      o.push(t.aConfirmer
+        ? `<rect x="${cx - 7}" y="${cy - 7}" width="14" height="14" rx="3" fill="${c.fond}" stroke="${t.color}" stroke-width="2.5" stroke-dasharray="3 2" transform="rotate(45 ${cx} ${cy})"/>`
+        : `<rect x="${cx - 8}" y="${cy - 8}" width="16" height="16" rx="3" fill="${t.color}" transform="rotate(45 ${cx} ${cy})"/>`)
     } else if (t.type === 'group') {
       const enfants = layout.rows.filter((x) => x.task.parentId === t.id).map((x) => layout.effective[x.task.id] ?? x.task)
       const p = groupProgress(enfants) ?? 0
@@ -121,7 +132,9 @@ export function dessinerFrise({ nom, tasks, dependencies, today, jourJ, cadre = 
       o.push(`<rect x="${r.x}" y="${y + ROW_HEIGHT / 2 - 4}" width="${(r.width * p) / 100}" height="8" rx="4" fill="${t.color}"/>`)
     } else {
       const retard = isLate(t, today)
-      o.push(`<rect x="${r.x}" y="${y + 10}" width="${r.width}" height="${ROW_HEIGHT - 20}" rx="4" fill="${t.color}" fill-opacity="0.22" stroke="${retard ? c.retard : t.color}" stroke-opacity="${retard ? 1 : 0.5}" stroke-width="${retard ? 2 : 1}"/>`)
+      o.push(`<rect x="${r.x}" y="${y + 10}" width="${r.width}" height="${ROW_HEIGHT - 20}" rx="4" fill="${t.color}" fill-opacity="0.22" stroke="${retard ? c.retard : t.color}" stroke-opacity="${retard ? 1 : 0.5}" stroke-width="${retard ? 2 : 1}"${t.aConfirmer ? ' stroke-dasharray="4 3"' : ''}/>`)
+      // Date à confirmer : des hachures de sa couleur par-dessus la teinte.
+      if (t.aConfirmer) o.push(`<rect x="${r.x}" y="${y + 10}" width="${r.width}" height="${ROW_HEIGHT - 20}" rx="4" fill="url(#hachures-${hachure(t.color)})"/>`)
       o.push(`<rect x="${r.x}" y="${y + 10}" width="4" height="${ROW_HEIGHT - 20}" fill="${t.color}"/>`)
       o.push(`<rect x="${r.x}" y="${y + ROW_HEIGHT - 13}" width="${(r.width * t.progress) / 100}" height="3" fill="${t.color}"/>`)
     }
@@ -152,6 +165,10 @@ export function dessinerFrise({ nom, tasks, dependencies, today, jourJ, cadre = 
       `<rect x="222" y="${y - 10}" width="10" height="10" rx="2" fill="${c.encreDouce}" transform="rotate(45 227 ${y - 5})"/><text x="240" y="${y}" font-size="13" fill="${c.encreDouce}">jalon</text>`,
     ]
     if (jourJ) legende.push(`<line x1="300" x2="300" y1="${y - 12}" y2="${y + 4}" stroke="${c.jourJ}" stroke-width="4"/><text x="308" y="${y}" font-size="13" fill="${c.encreDouce}">jour J</text>`)
+    if (datees.some((t) => t.aConfirmer)) {
+      const x = jourJ ? 372 : 300
+      legende.push(`<rect x="${x}" y="${y - 12}" width="22" height="14" rx="3" fill="none" stroke="${c.encreDouce}" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${x + 28}" y="${y}" font-size="13" fill="${c.encreDouce}">~ date à confirmer</text>`)
+    }
     o.push(...legende)
   }
   o.push('</svg>')

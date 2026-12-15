@@ -15,7 +15,7 @@ export interface EntreeTableur {
   today: string
 }
 
-const COLONNES = ['N°', 'Groupe', 'Tâche', 'Type', 'Début', 'Fin', 'Durée (jours)', 'Avancement (%)', 'Statut', 'Responsable', 'Dépend de']
+const COLONNES = ['N°', 'Groupe', 'Tâche', 'Type', 'Début', 'Fin', 'Durée (jours)', 'Avancement (%)', 'Statut', 'Responsable', 'Dépend de', 'Date à confirmer']
 
 /** Une date ISO en JJ/MM/AAAA. */
 export const dateFr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`
@@ -50,6 +50,7 @@ export function csvDuProjet({ tasks, dependencies, members, today }: EntreeTable
       statutDe(t, today),
       nom(t.assigneeId),
       (avant.get(t.id) ?? []).map((id) => numero.get(id)).filter(Boolean).join(', '),
+      t.aConfirmer ? 'oui' : '',
     ].map(champ).join(';')
   })
   return '﻿' + [COLONNES.join(';'), ...lignes].join('\r\n') + '\r\n'

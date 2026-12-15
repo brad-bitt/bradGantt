@@ -77,11 +77,41 @@ describe('tableur', () => {
     expect(csv.startsWith('﻿N°;Groupe;Tâche;Type;Début;Fin')).toBe(true)
     const lignes = csv.trim().split('\r\n')
     expect(lignes).toHaveLength(5)
-    expect(lignes[1]).toBe('1;;Budget;Tâche;01/12/2026;10/12/2026;10;20;en retard;Léo;')
-    expect(lignes[2]).toBe('2;;Ouverture;Jalon;12/01/2027;12/01/2027;0;;à venir;;4')
-    expect(lignes[3]).toBe('3;Logistique;"Réserver; ""la"" salle";Tâche;04/01/2027;08/01/2027;5;50;en cours;Léo;')
-    expect(lignes[4]).toContain(';à venir;;3')
+    expect(lignes[1]).toBe('1;;Budget;Tâche;01/12/2026;10/12/2026;10;20;en retard;Léo;;')
+    expect(lignes[2]).toBe('2;;Ouverture;Jalon;12/01/2027;12/01/2027;0;;à venir;;4;')
+    expect(lignes[3]).toBe('3;Logistique;"Réserver; ""la"" salle";Tâche;04/01/2027;08/01/2027;5;50;en cours;Léo;;')
+    expect(lignes[4]).toContain(';à venir;;3;')
     expect(dateFr('2027-03-09')).toBe('09/03/2027')
+  })
+})
+
+describe('date à confirmer dans les exports', () => {
+  const flou = () => {
+    const p = projet()
+    p.tasks = p.tasks.map((t) => (t.id === 'j' || t.id === 'b' ? { ...t, aConfirmer: true } : t))
+    return p
+  }
+  it('le tableur a une colonne « Date à confirmer »', () => {
+    const lignes = csvDuProjet({ ...flou(), members: membres, today }).trim().split('\r\n')
+    expect(lignes[0].endsWith(';Date à confirmer')).toBe(true)
+    expect(lignes[2].endsWith(';oui')).toBe(true)
+    expect(lignes[1].endsWith(';')).toBe(true)
+  })
+  it('la frise hachure la barre, creuse le losange et l’explique dans la légende', () => {
+    const { svg } = dessinerFrise({ nom: 'Fête', ...flou(), today, jourJ: null })
+    expect(svg).toContain('url(#hachures-0)')
+    expect(svg).toContain('stroke-dasharray="3 2"')
+    expect(svg).toContain('~ date à confirmer')
+    expect(svg).toContain('~ Ouverture')
+    const net = dessinerFrise({ nom: 'Fête', ...projet(), today, jourJ: null }).svg
+    expect(net).not.toContain('hachures')
+    expect(net).not.toContain('date à confirmer')
+  })
+  it('la présentation met un « ~ » devant la date et le signale', () => {
+    const c = contenuPresentation({ nom: 'Fête', ...flou(), members: membres, today, jourJ: null })
+    expect(c.jalons[0].date).toBe('~ 12 janv. 2027')
+    expect(c.planning[0].find((l) => l.tache === 'Sono <pro>')?.debut).toBe('~ 7 janv. 2027')
+    expect(c.attention).toContain('Dates à confirmer : Ouverture, Sono <pro>')
   })
 })
 

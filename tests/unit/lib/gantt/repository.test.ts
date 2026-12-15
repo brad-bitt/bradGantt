@@ -41,6 +41,16 @@ describe('mappers', () => {
     }
   })
 
+  it('date à confirmer : envoyée seulement cochée, lue seulement vraie, corrigée dans les deux sens', () => {
+    const t = makeTask({ id: 'x' })
+    expect(taskToRow(t)).not.toHaveProperty('a_confirmer')
+    expect(taskToRow({ ...t, aConfirmer: true })).toMatchObject({ a_confirmer: true })
+    const row = { ...taskToRow(t), created_at: 'c', updated_at: t.updatedAt } as Parameters<typeof rowToTask>[0]
+    expect(rowToTask({ ...row, a_confirmer: true }).aConfirmer).toBe(true)
+    expect(rowToTask({ ...row, a_confirmer: false })).not.toHaveProperty('aConfirmer')
+    expect(patchToRow({ aConfirmer: false })).toEqual({ a_confirmer: false })
+  })
+
   it('patchToRow ne mappe que les clés présentes', () => {
     expect(patchToRow({ startDate: '2026-09-01', collapsed: true })).toEqual({ start_date: '2026-09-01', collapsed: true })
     expect(patchToRow({})).toEqual({})

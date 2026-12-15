@@ -25,6 +25,16 @@ describe('calendrierIcs', () => {
     expect(ics).toContain('Devis\\; à signer')
     expect(ics).toContain('SUMMARY:Jour J · Mariage\\, enfin')
   })
+  it('une date à confirmer se lit « ~ » dans l’agenda', () => {
+    const flou = calendrierIcs({
+      projectId: 'p1', projectName: 'Fête', stamp: '20261215T080000Z', jourJ: null,
+      tasks: [makeTask({ id: 't', title: 'Montage', aConfirmer: true }), makeTask({ id: 'm', type: 'milestone', title: 'Ventes', aConfirmer: true })],
+    })
+    expect(flou).toContain('SUMMARY:~ Montage')
+    expect(flou).toContain('SUMMARY:~ ◆ Ventes')
+    expect(flou).toContain('DESCRIPTION:Fête\\nDate à confirmer')
+    expect(ics).not.toContain('~')
+  })
   it('respecte la forme de la norme', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
     expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true)

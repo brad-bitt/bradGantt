@@ -55,6 +55,8 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push(`- Personnes : ${members.length ? members.map((m) => m.displayName).join(', ') : '—'}`)
   const sansResponsable = simples.filter((t) => !t.assigneeId).length
   if (sansResponsable) l.push(`- Sans responsable : ${sansResponsable} tâche${sansResponsable > 1 ? 's' : ''}`)
+  const floues = ordre.filter((t) => t.type !== 'group' && t.aConfirmer)
+  if (floues.length) l.push(`- Dates à confirmer (marquées « ~ ») : ${floues.map((t) => `#${numero.get(t.id)} ${t.title}`).join(', ')}`)
   const avecNotes = datees.filter((t) => t.notes?.trim()).length
   if (avecNotes) l.push(`- ${avecNotes} tâche${avecNotes > 1 ? 's ont' : ' a'} des notes (non incluses)`)
   l.push('')
@@ -66,7 +68,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
       const jalon = t.type === 'milestone'
       const deps = (avant.get(t.id) ?? []).map((id) => (numero.has(id) ? `#${numero.get(id)}` : cellule(parId.get(id)!.title)))
       const avancement = jalon ? '—' : `${t.progress} %${isLate(t, today) ? ' (en retard)' : ''}`
-      l.push(`| ${numero.get(t.id)} | ${refDe(t.id)} | ${cellule(t.title)} | ${jalon ? 'jalon' : 'tâche'} | ${t.startDate} | ${jalon ? '—' : t.endDate} | ${jalon ? '—' : `${durationDays(t.startDate, t.endDate)} j`} | ${avancement} | ${cellule(nom(t.assigneeId))} | ${deps.join(', ') || '—'} |`)
+      l.push(`| ${numero.get(t.id)} | ${refDe(t.id)} | ${cellule(t.title)} | ${jalon ? 'jalon' : 'tâche'} | ${t.aConfirmer ? '~' : ''}${t.startDate} | ${jalon ? '—' : t.endDate} | ${jalon ? '—' : `${durationDays(t.startDate, t.endDate)} j`} | ${avancement} | ${cellule(nom(t.assigneeId))} | ${deps.join(', ') || '—'} |`)
     }
     l.push('')
   }
@@ -101,7 +103,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   // Un planning flou se corrige mal : mieux vaut une question qu'une supposition. Le dialogue
   // se fait dans la conversation, la correction ne part qu'une fois les réponses connues.
   l.push('## Questions avant de corriger', '')
-  l.push('Avant toute correction, cherche les incohérences : dates impossibles, tâche qui commence avant ce dont elle dépend, avancement qui contredit les dates, doublons, intitulés ambigus, responsable absent de la liste « Personnes », jalon sans rien qui y mène.', '')
+  l.push('Avant toute correction, cherche les incohérences : dates impossibles, tâche qui commence avant ce dont elle dépend, avancement qui contredit les dates, doublons, intitulés ambigus, responsable absent de la liste « Personnes », jalon sans rien qui y mène. Une date marquée « ~ » est à confirmer : son imprécision n’est pas une erreur, mais demande si elle est fixée quand elle approche ou que beaucoup en dépend.', '')
   l.push('- Si tu en trouves, ou s’il te manque une information pour bien corriger, commence par une partie « ## Questions » : des questions numérotées, courtes, chacune avec ce que tu ferais par défaut. Arrête-toi là et attends les réponses ; la correction viendra ensuite.')
   l.push('- Sans question à poser, passe directement à la correction.')
   l.push('- Si l’on te répond « fais au mieux », applique tes choix par défaut et dis lesquels dans « Les corrections, une par une ».', '')
@@ -117,6 +119,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push('- Modifiable : le nom, les dates (AAAA-MM-JJ), l’avancement (en %), le responsable (un nom de la liste « Personnes »), le groupe (en déplaçant la ligne sous un autre titre ###, ou sous un titre nouveau pour créer un groupe), et « Dépend de » (des numéros # de ce même texte).')
   l.push('- Pour supprimer une tâche, écris « supprimer » dans sa colonne Type. Une tâche absente du texte n’est pas touchée.')
   l.push('- La durée se déduit des dates : inutile de la changer.')
+  l.push('- Un « ~ » collé devant la date de début (« ~2027-03-15 ») marque une date à confirmer : garde-le tant qu’elle n’est pas sûre, retire-le quand elle l’est, mets-le devant une date que tu proposes sans certitude.')
 
 
   return l.join('\n').trimEnd() + '\n'

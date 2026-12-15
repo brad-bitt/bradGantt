@@ -90,6 +90,36 @@ describe('importer des corrections', () => {
     expect(plan.liensAjoutes).toEqual([{ de: ID.l, vers: 'nouvelle:0', libelle: 'Budget → Affiche' }])
   })
 
+  describe('date à confirmer', () => {
+    const floues = tasks.map((t) => (t.id === ID.j ? { ...t, aConfirmer: true } : t))
+    const exporteFlou = () => resumePourAvis({ projectName: 'Fête', tasks: floues, dependencies, members: membres, today: '2027-01-05', jourJ: null })
+
+    it('s’exporte avec un « ~ » devant le début, se signale en bref, et se réimporte sans rien changer', () => {
+      const texte = exporteFlou()
+      expect(texte).toContain('| jalon | ~2027-01-12 |')
+      expect(texte).toContain('- Dates à confirmer (marquées « ~ ») : #2 Ouverture')
+      expect(texte).toContain('Un « ~ » collé devant la date de début')
+      const plan = planifierImport(lireCorrections(texte), { tasks: floues, dependencies, members: membres })
+      expect(plan.total).toBe(0)
+      expect(plan.avertissements).toEqual([])
+    })
+
+    it('retirer le « ~ » confirme la date, l’ajouter la rend provisoire', () => {
+      let texte = exporteFlou().replace('~2027-01-12', '2027-01-12')
+      texte = remplacerLigne(texte, ID.b, `| 4 | ${refDe(ID.b)} | Sono | tâche | ~ 2027-01-09 | 2027-01-10 | 2 j | 0 % | — | #3 |`)
+      const plan = planifierImport(lireCorrections(texte), { tasks: floues, dependencies, members: membres })
+      expect(plan.modifications).toEqual([
+        expect.objectContaining({ taskId: ID.j, patch: { aConfirmer: false }, details: ['date confirmée'] }),
+        expect.objectContaining({ taskId: ID.b, patch: { aConfirmer: true }, details: ['date à confirmer'] }),
+      ])
+    })
+
+    it('une tâche neuve peut naître à confirmer', () => {
+      const texte = exporte().replace('## Pour renvoyer', '### Logistique\n\n| # | Réf | Tâche | Type | Début | Fin |\n|---|---|---|---|---|---|\n| 8 |  | Balances | tâche | ≈2027-01-11 | 2027-01-12 |\n\n## Pour renvoyer')
+      expect(importer(texte).creations).toMatchObject([{ titre: 'Balances', debut: '2027-01-11', aConfirmer: true }])
+    })
+  })
+
   describe('garde-fou contre le double import', () => {
     const nouvelles = (lignes: string[], groupe = 'Logistique') => exporte().replace('## Pour renvoyer', [
       `### ${groupe}`, '',
