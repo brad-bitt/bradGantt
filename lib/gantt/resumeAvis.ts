@@ -19,6 +19,8 @@ export interface EntreeAvis {
 }
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+/** Les huit premiers signes de l'identifiant : assez pour retrouver la tâche à l'import. */
+export const refDe = (id: string) => id.replace(/-/g, '').slice(0, 8)
 const cellule = (s: string) => s.replace(/\|/g, '/').replace(/\s+/g, ' ').trim()
 
 export function resumePourAvis({ projectName, tasks, dependencies, members, today, jourJ }: EntreeAvis): string {
@@ -55,13 +57,13 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push('')
 
   const tableau = (liste: Task[]) => {
-    l.push('| # | Tâche | Type | Début | Fin | Durée | Avancement | Responsable | Dépend de |')
-    l.push('|---|---|---|---|---|---|---|---|---|')
+    l.push('| # | Réf | Tâche | Type | Début | Fin | Durée | Avancement | Responsable | Dépend de |')
+    l.push('|---|---|---|---|---|---|---|---|---|---|')
     for (const t of liste) {
       const jalon = t.type === 'milestone'
       const deps = (avant.get(t.id) ?? []).map((id) => (numero.has(id) ? `#${numero.get(id)}` : cellule(parId.get(id)!.title)))
       const avancement = jalon ? '—' : `${t.progress} %${isLate(t, today) ? ' (en retard)' : ''}`
-      l.push(`| ${numero.get(t.id)} | ${cellule(t.title)} | ${jalon ? 'jalon' : 'tâche'} | ${t.startDate} | ${jalon ? '—' : t.endDate} | ${jalon ? '—' : `${durationDays(t.startDate, t.endDate)} j`} | ${avancement} | ${cellule(nom(t.assigneeId))} | ${deps.join(', ') || '—'} |`)
+      l.push(`| ${numero.get(t.id)} | ${refDe(t.id)} | ${cellule(t.title)} | ${jalon ? 'jalon' : 'tâche'} | ${t.startDate} | ${jalon ? '—' : t.endDate} | ${jalon ? '—' : `${durationDays(t.startDate, t.endDate)} j`} | ${avancement} | ${cellule(nom(t.assigneeId))} | ${deps.join(', ') || '—'} |`)
     }
     l.push('')
   }
@@ -85,6 +87,16 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
     return [`- #${numero.get(b.id)} ${b.title} commence le ${b.startDate}, avant la fin de #${numero.get(a.id)} ${a.title} (${a.endDate})`]
   })
   if (chevauchements.length) l.push('## Dépendances qui se chevauchent', '', ...chevauchements, '')
+
+  // Le mode d'emploi du retour : celui qui relit peut renvoyer une version corrigée que l'appli
+  // sait importer (« Importer des corrections »), à condition de garder ce format.
+  l.push('## Pour renvoyer des corrections', '')
+  l.push('Renvoie le planning corrigé dans ce même format : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
+  l.push('- Garde la colonne Réf : c’est elle qui identifie une tâche existante. Une ligne sans Réf est une tâche à créer.')
+  l.push('- Modifiable : le nom, les dates (AAAA-MM-JJ), l’avancement (en %), le responsable (un nom de la liste « Personnes »), le groupe (en déplaçant la ligne sous un autre titre ###, ou sous un titre nouveau pour créer un groupe), et « Dépend de » (des numéros # de ce même texte).')
+  l.push('- Pour supprimer une tâche, écris « supprimer » dans sa colonne Type. Une tâche absente du texte n’est pas touchée.')
+  l.push('- La durée se déduit des dates : inutile de la changer.')
+
 
   return l.join('\n').trimEnd() + '\n'
 }

@@ -40,9 +40,9 @@ describe('resumePourAvis', () => {
     const t = projet()
     expect(t).toContain('### Hors groupe')
     expect(t).toContain('### Logistique')
-    expect(t).toContain('| 3 | Réserver / la salle | tâche | 2027-01-04 | 2027-01-08 | 5 j | 50 % | Léo | — |')
-    expect(t).toContain('| 4 | Sono | tâche | 2027-01-07 | 2027-01-10 | 4 j | 0 % | — | #3 |')
-    expect(t).toContain('| 2 | Ouverture | jalon | 2027-01-12 | — | — | — | — | #4 |')
+    expect(t).toContain('| 3 | a | Réserver / la salle | tâche | 2027-01-04 | 2027-01-08 | 5 j | 50 % | Léo | — |')
+    expect(t).toContain('| 4 | b | Sono | tâche | 2027-01-07 | 2027-01-10 | 4 j | 0 % | — | #3 |')
+    expect(t).toContain('| 2 | j | Ouverture | jalon | 2027-01-12 | — | — | — | — | #4 |')
     expect(t.indexOf('| 1 | Budget')).toBeLessThan(t.indexOf('### Logistique'))
   })
 

@@ -54,7 +54,7 @@ export function GanttToolbar() {
         </button>
       )}
       <MenuAide />
-      <span className="max-sm:hidden"><MenuExporter /></span>
+      <MenuExporter />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {canEdit ? (
           <>
