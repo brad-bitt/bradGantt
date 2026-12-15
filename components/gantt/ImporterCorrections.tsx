@@ -34,7 +34,7 @@ function Rubrique({ titre, lignes, testid }: { titre: string; lignes: { cle: str
 }
 
 /**
- * « Importer des corrections » : on colle le texte d'avis corrigé (le même tableau, Réf
+ * « Importer une correction » : on colle le texte d'avis corrigé (le même tableau, Réf
  * gardées), on VOIT chaque changement, et rien n'est écrit avant « Appliquer ». Un texte
  * ambigu donne un avertissement, jamais une supposition.
  */
@@ -51,13 +51,25 @@ export function ImporterCorrections({ open, onClose }: { open: boolean; onClose:
     onClose()
   }
 
-  const lire = () => {
+  const lire = (source = texte) => {
     const s = useGanttStore.getState()
-    setPlan(planifierImport(lireCorrections(texte), {
+    setPlan(planifierImport(lireCorrections(source), {
       tasks: Object.values(s.tasks),
       dependencies: Object.values(s.dependencies),
       members: s.members,
     }))
+  }
+
+  /** Coller d'un geste : sur téléphone, viser une zone de texte pour coller est pénible. */
+  const coller = async () => {
+    try {
+      const lu = await navigator.clipboard.readText()
+      if (!lu.trim()) { toast('error', 'Le presse-papiers est vide : copie d’abord la correction.'); return }
+      setTexte(lu)
+      lire(lu)
+    } catch {
+      toast('error', 'Collage refusé ici : colle le texte dans la zone ci-dessous.')
+    }
   }
 
   const appliquer = async () => {
@@ -99,7 +111,7 @@ export function ImporterCorrections({ open, onClose }: { open: boolean; onClose:
     <Dialog
       open={open}
       onClose={fermer}
-      title="Importer des corrections"
+      title="Importer une correction"
       footer={plan ? (
         <>
           <Button variant="secondary" onClick={() => setPlan(null)} disabled={enCours}>Retour</Button>
@@ -108,14 +120,17 @@ export function ImporterCorrections({ open, onClose }: { open: boolean; onClose:
           </Button>
         </>
       ) : (
-        <Button onClick={lire} disabled={texte.trim() === ''}>Lire les corrections</Button>
+        <Button onClick={() => lire()} disabled={texte.trim() === ''}>Lire la correction</Button>
       )}
     >
       {plan ? apercu : (
         <div className="flex flex-col gap-2">
+          <Button variant="secondary" onClick={() => void coller()} data-testid="coller-correction" className="self-start">
+            Coller la correction copiée
+          </Button>
           <p className="text-sm text-ink-soft">
-            Colle le texte corrigé (le tableau exporté par « Copier pour un avis », Réf gardées).
-            Tu verras chaque changement avant qu’il soit appliqué.
+            Copie la correction reçue (le tableau, Réf gardées), puis touche « Coller ». Ou colle-la
+            dans la zone ci-dessous. Tu verras chaque changement avant qu’il soit appliqué.
           </p>
           <Textarea
             label="Texte corrigé"
