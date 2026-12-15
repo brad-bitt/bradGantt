@@ -85,7 +85,7 @@ export function GuideGantt({ open, onClose }: { open: boolean; onClose: () => vo
       }
     >
       <div data-testid="guide-gantt" className="space-y-4 pb-2">
-        <div className="flex items-center gap-1.5" aria-label={`Étape ${rang + 1} sur ${ETAPES_GUIDE.length}`}>
+        <div className="flex items-center gap-1.5 touch:gap-3.5" aria-label={`Étape ${rang + 1} sur ${ETAPES_GUIDE.length}`}>
           {ETAPES_GUIDE.map((e, i) => (
             <button
               key={e.titre}
@@ -93,7 +93,7 @@ export function GuideGantt({ open, onClose }: { open: boolean; onClose: () => vo
               aria-label={`Aller à « ${e.titre} »`}
               aria-current={i === rang ? 'step' : undefined}
               onClick={() => setRang(i)}
-              className={cn('h-1.5 rounded-full transition-all focus-ring', i === rang ? 'w-6 bg-ink' : 'w-1.5 bg-line hover:bg-ink-soft')}
+              className={cn('zone-tactile h-1.5 rounded-full transition-all [--zone-x:10px] focus-ring', i === rang ? 'w-6 bg-ink' : 'w-1.5 bg-line hover:bg-ink-soft')}
             />
           ))}
         </div>

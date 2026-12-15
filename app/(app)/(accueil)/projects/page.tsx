@@ -126,7 +126,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         {projects.length > 0 && (
           <div className="flex items-center gap-3">
             {/* Ses tâches de tous les projets, sur une page : ce qu'on ouvre le lundi matin. */}
-            <Link href="/semaine" className="text-sm font-medium underline-offset-4 hover:underline focus-ring">Ma semaine</Link>
+            <Link href="/semaine" className="text-sm font-medium underline-offset-4 hover:underline focus-ring touch:py-3">Ma semaine</Link>
             <NewProjectDialog />
           </div>
         )}

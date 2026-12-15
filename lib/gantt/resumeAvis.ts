@@ -42,7 +42,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push(`Exporté depuis BradGantt le ${today}. Dates au format AAAA-MM-JJ, fin incluse.`, '')
   // La consigne voyage AVEC le texte : collé dans n'importe quelle conversation, même neuve et
   // sans mémoire de la précédente, il dit ce qu'on attend de qui le lit.
-  l.push('> **À qui relit ce planning** : donne ton avis (dates réalistes, dépendances, charge par personne, oublis, jalons), puis renvoie le planning corrigé dans ce même format, prêt à être réimporté dans BradGantt. Les règles sont en fin de texte, « Pour renvoyer des corrections ».', '')
+  l.push('> **À qui relit ce planning** : donne ton avis (dates réalistes, dépendances, charge par personne, oublis, jalons), puis renvoie le planning corrigé dans ce même format, prêt à être réimporté dans BradGantt. Explique toujours tes corrections : ce qui allait (et qu’il faut garder), ce qui n’allait pas, et pour chaque changement, pourquoi tu le fais. Les règles sont en fin de texte, « Pour renvoyer des corrections ».', '')
   l.push('## En bref', '')
   if (debut && fin) l.push(`- Période : ${debut} → ${fin} (${durationDays(debut, fin)} jours)`)
   if (jourJ) {
@@ -75,6 +75,11 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   if (horsGroupe.length) { if (groupes.length) l.push('### Hors groupe', ''); tableau(horsGroupe) }
   for (const g of sectionsDeGroupes) {
     l.push(`### ${g.chemin}`, '')
+    // Un groupe qui en attend un autre : le tableau ne le dit pas (il ne liste que des tâches).
+    const attend = dependencies
+      .filter((d) => d.toTaskId === g.tache.id && parId.get(d.fromTaskId)?.type === 'group')
+      .map((d) => `« ${parId.get(d.fromTaskId)!.title} »`)
+    if (attend.length) l.push(`_Commence après la fin de ${attend.join(' et de ')}._`, '')
     if (g.dedans.length) tableau(g.dedans)
     else if (!sectionsDeGroupes.some((x) => x.tache.parentId === g.tache.id)) l.push('_Groupe vide._', '')
   }
@@ -95,6 +100,11 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   // sait importer (« Importer des corrections »), à condition de garder ce format.
   l.push('## Pour renvoyer des corrections', '')
   l.push('Renvoie le planning corrigé dans ce même format, en entier ou seulement les lignes qui changent sous leur titre ### : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
+  l.push('Avant le planning corrigé, une partie « ## Pourquoi ces corrections », en trois temps :', '')
+  l.push('1. **Ce qui va bien** : ce qui est solide dans ce planning, à ne pas toucher.')
+  l.push('2. **Ce qui ne va pas** : chaque problème, et ce qu’il risque de provoquer (retard, surcharge, oubli…).')
+  l.push('3. **Les corrections, une par une** : pour chaque ligne changée, ajoutée ou supprimée, son # ou son nom, ce qui change, et pourquoi.', '')
+  l.push('Écris ces explications en texte ou en listes, sans titre ### (réservé aux groupes du planning).', '')
   l.push('- Garde la colonne Réf : c’est elle qui identifie une tâche existante. Une ligne sans Réf est une tâche à créer.')
   l.push('- Modifiable : le nom, les dates (AAAA-MM-JJ), l’avancement (en %), le responsable (un nom de la liste « Personnes »), le groupe (en déplaçant la ligne sous un autre titre ###, ou sous un titre nouveau pour créer un groupe), et « Dépend de » (des numéros # de ce même texte).')
   l.push('- Pour supprimer une tâche, écris « supprimer » dans sa colonne Type. Une tâche absente du texte n’est pas touchée.')

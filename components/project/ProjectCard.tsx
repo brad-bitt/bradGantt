@@ -75,15 +75,13 @@ export function ProjectCard({ project, pinned, onTogglePin }: {
         'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-accent has-[[data-card-link]:focus-visible]:outline-offset-2'
       }
     >
-      <div className="flex items-start justify-between gap-3">
-        <Link
-          href={base}
-          data-card-link
-          className="min-w-0 font-display text-[19px] font-medium leading-tight [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 after:z-[1] after:content-['']"
-        >
-          {project.name}
-        </Link>
-        <div className="relative z-10 flex shrink-0 items-center gap-1">
+      {/* Les commandes flottent à droite et le nom s'écoule autour : sa première ligne les longe,
+          les suivantes reprennent toute la largeur. En colonne à côté d'elles, un nom comme
+          « Déménagement à Lyon » n'avait que 130 px sur un petit téléphone et se coupait au
+          milieu d'un mot. Sous 360 px, le nom perd deux pixels pour que le mot tienne à côté
+          d'elles ; un mot plus long encore se coupe à la française (`hyphens-auto`, avec tiret). */}
+      <div className="flow-root">
+        <div className="relative z-10 float-right mb-1 ml-3 flex items-center gap-1">
           {onTogglePin && (
             <button
               type="button"
@@ -92,7 +90,7 @@ export function ProjectCard({ project, pinned, onTogglePin }: {
               title={pinned ? 'Désépingler' : 'Épingler en tête'}
               onClick={onTogglePin}
               className={cn(
-                'flex size-8 items-center justify-center rounded-control text-base focus-ring hover:bg-ink/5',
+                'zone-tactile flex size-8 items-center justify-center rounded-control text-base focus-ring [--zone-x:20px] hover:bg-ink/5',
                 pinned ? 'text-ink' : 'text-ink-soft opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 touch:opacity-100',
               )}
             >
@@ -111,6 +109,13 @@ export function ProjectCard({ project, pinned, onTogglePin }: {
             />
           )}
         </div>
+        <Link
+          href={base}
+          data-card-link
+          className="font-display text-[19px] font-medium leading-tight hyphens-auto [overflow-wrap:break-word] outline-none max-[360px]:text-[17px] after:absolute after:inset-0 after:z-[1] after:content-['']"
+        >
+          {project.name}
+        </Link>
       </div>
 
       {project.jourJ && (

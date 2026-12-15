@@ -1,5 +1,6 @@
 import type { Task } from './types'
 import { addDays } from './dates'
+import { sansMarques } from '@/lib/notes/miseEnPage'
 
 /** Une ligne iCalendar : on échappe ce que la norme réserve (RFC 5545 §3.3.11). */
 const echapper = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
@@ -52,7 +53,8 @@ export function calendrierIcs({ projectId, projectName, tasks, jourJ, stamp }: {
   for (const t of tasks) {
     if (t.type === 'group') continue
     const titre = t.type === 'milestone' ? `◆ ${t.title}` : t.title
-    evenement(t.id, t.startDate, t.type === 'milestone' ? t.startDate : t.endDate, titre, [projectName, t.notes].filter(Boolean).join('\n'))
+    // Les notes partent sans leurs marques (`**`, `#`…) : un agenda ne les dessine pas.
+    evenement(t.id, t.startDate, t.type === 'milestone' ? t.startDate : t.endDate, titre, [projectName, t.notes && sansMarques(t.notes)].filter(Boolean).join('\n'))
   }
   if (jourJ) evenement(`${projectId}-jour-j`, jourJ, jourJ, `Jour J · ${projectName}`)
   lignes.push('END:VCALENDAR')

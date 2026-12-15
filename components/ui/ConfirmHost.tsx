@@ -14,8 +14,8 @@ export function ConfirmHost() {
       title={demande.message}
       footer={
         <>
-          <Button variant="secondary" onClick={() => repondre(false)}>Annuler</Button>
-          <Button variant="danger" onClick={() => repondre(true)}>{demande.confirmLabel}</Button>
+          <Button variant="secondary" onClick={() => repondre(false)}>{demande.annulerLabel}</Button>
+          <Button variant={demande.ton === 'danger' ? 'danger' : 'primary'} onClick={() => repondre(true)}>{demande.confirmLabel}</Button>
         </>
       }
     >

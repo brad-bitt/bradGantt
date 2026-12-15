@@ -35,7 +35,8 @@ export interface GanttCommands {
   moveTask(taskId: string, deltaDays: number): Promise<boolean>
   resizeTask(taskId: string, edge: 'start' | 'end', deltaDays: number): Promise<boolean>
   deleteTask(taskId: string): Promise<boolean>
-  linkTasks(fromId: string, toId: string): Promise<boolean>
+  /** `pousser` : décale aussitôt la suivante (et ce qui l'attend) si elle commence trop tôt. */
+  linkTasks(fromId: string, toId: string, options?: { pousser?: boolean }): Promise<boolean>
   unlinkTasks(depId: string): Promise<boolean>
   toggleGroup(groupId: string): Promise<boolean>
   reorderTask(taskId: string, targetIndex: number): Promise<boolean>
@@ -211,20 +212,37 @@ export function createCommands({ store, repo, notify, inform = () => {}, newId =
       return run({ type: 'task.deleted', taskId }, inverse, () => repo.deleteTask(taskId))
     },
 
-    linkTasks(fromId, toId) {
+    linkTasks(fromId, toId, options) {
       const tasks = store.getState().tasks
       if (!tasks[fromId] || !tasks[toId]) {
         notify(UNKNOWN_TASK_ERROR)
         return Promise.resolve(false)
       }
-      const check = checkLink(allDeps(), fromId, toId)
+      const check = checkLink(allDeps(), fromId, toId, tasks)
       if (!check.ok) { notify(LINK_ERRORS[check.reason]); return Promise.resolve(false) }
       const dependency = { id: newId(), projectId: store.getState().projectId, fromTaskId: fromId, toTaskId: toId }
-      return run(
-        { type: 'dependency.created', dependency },
-        [{ type: 'dependency.deleted', dependencyId: dependency.id }],
-        () => repo.insertDependency(dependency),
-      )
+      // `pousser` : la suivante glisse tout de suite après celle qu'elle attend (« Commence
+      // après » d'un groupe). Sans lui, un lien tiré à la main ne déplace rien : s'il part à
+      // reculons, il se dessine en rouge et c'est à l'utilisateur de trancher.
+      const from = tasks[fromId]
+      const pushed = options?.pousser
+        ? pushSuccessors(tasks, [...allDeps(), dependency], { [fromId]: { startDate: from.startDate, endDate: from.endDate } })
+        : {}
+      const forward: GanttEvent[] = [{ type: 'dependency.created', dependency }]
+      const inverse: GanttEvent[] = [{ type: 'dependency.deleted', dependencyId: dependency.id }]
+      for (const [id, dates] of Object.entries(pushed)) {
+        const b = buildUpdate(id, dates)!
+        forward.push(b.forward)
+        inverse.unshift(...b.inverse)
+      }
+      const n = Object.keys(pushed).length
+      return run(forward, inverse, async () => {
+        await repo.insertDependency(dependency)
+        for (const [id, dates] of Object.entries(pushed)) await repo.updateTask(id, dates)
+      }).then((ok) => {
+        if (ok && n > 0) inform(n === 1 ? 'Une tâche a été décalée' : `${n} tâches ont été décalées`)
+        return ok
+      })
     },
 
     unlinkTasks(depId) {

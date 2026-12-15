@@ -219,6 +219,27 @@ describe('deleteTask', () => {
 })
 
 describe('linkTasks / unlinkTasks', () => {
+  it('« pousser » : le groupe lié glisse tout de suite derrière ce qu’il attend, en un seul geste', async () => {
+    const { cmd, repo } = setup()
+    // m (jalon du 10 septembre) ← le groupe g, dont la tâche a commence le 1er.
+    expect(await cmd.linkTasks('m', 'g', { pousser: true })).toBe(true)
+    const t = useGanttStore.getState().tasks
+    expect(t['a']).toMatchObject({ startDate: '2026-09-10', endDate: '2026-09-12' })
+    expect(repo.insertDependency).toHaveBeenCalledTimes(1)
+    expect(repo.updateTask).toHaveBeenCalledWith('a', { startDate: '2026-09-10', endDate: '2026-09-12' })
+  })
+  it('sans « pousser », un lien ne déplace rien', async () => {
+    const { cmd, repo } = setup()
+    expect(await cmd.linkTasks('m', 'g')).toBe(true)
+    expect(useGanttStore.getState().tasks['a'].startDate).toBe('2026-09-01')
+    expect(repo.updateTask).not.toHaveBeenCalled()
+  })
+  it('refuse un lien entre un groupe et sa propre tâche', async () => {
+    const { cmd, repo, notify } = setup()
+    expect(await cmd.linkTasks('g', 'a')).toBe(false)
+    expect(notify).toHaveBeenCalledWith(LINK_ERRORS.inside)
+    expect(repo.insertDependency).not.toHaveBeenCalled()
+  })
   it('crée une dépendance valide', async () => {
     const { cmd, repo } = setup()
     expect(await cmd.linkTasks('b', 'm')).toBe(true)

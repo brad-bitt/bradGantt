@@ -94,7 +94,7 @@ export function SidebarRow({ row }: { row: Row }) {
           aria-label={task.collapsed ? 'Déplier' : 'Replier'}
           aria-expanded={!task.collapsed}
           // Zone de 32 px pour le doigt, autour d'une pastille de 24 px.
-          className="-my-1 grid size-8 shrink-0 place-items-center rounded-control focus-ring hover:bg-ink/6"
+          className="zone-tactile -my-1 grid size-8 shrink-0 place-items-center rounded-control focus-ring [--zone-x:16px] hover:bg-ink/6"
           onClick={(e) => { e.stopPropagation(); void getGanttCommands().toggleGroup(task.id) }}
         >
           <Chevron ouvert={!task.collapsed} />
@@ -108,7 +108,9 @@ export function SidebarRow({ row }: { row: Row }) {
       ) : null}
       {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />}
       {task.type === 'group' && !compact && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
-      <span className={cn('min-w-0 flex-1 truncate', compact ? 'text-sm' : 'text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
+      {/* Sur téléphone, deux lignes plutôt qu'une ellipse : dans une colonne de 145 px, une ligne
+          ne gardait que « Shortlist d… ». 48 px de rangée tiennent deux lignes de 14 px. */}
+      <span className={cn('min-w-0 flex-1', compact ? 'line-clamp-2 text-sm leading-tight hyphens-auto [overflow-wrap:anywhere]' : 'truncate text-base', task.type === 'group' && 'font-display font-medium')}>{task.title}</span>
       {/* Le pourcentage d'un groupe se lit déjà sur sa barre : sur téléphone, le titre passe avant. */}
       {/* Replié, le groupe dit ce qu'il cache : sans quoi on ne savait pas qu'il y avait
           quelque chose à déplier. */}
@@ -171,7 +173,7 @@ export function SidebarRow({ row }: { row: Row }) {
               +
             </button>
           )}
-          <MenuButton task={task} className={cn(HOVER_BUTTON, 'group-focus-within/row:opacity-100 touch:opacity-100')} />
+          <MenuButton task={task} className={cn(HOVER_BUTTON, 'zone-tactile [--zone-x:22px] group-focus-within/row:opacity-100 touch:opacity-100')} />
         </div>
       )}
       {canEdit && compact && <MenuButton task={task} className="size-8 shrink-0 rounded-control font-medium leading-none opacity-100 hover:bg-paper hover:text-ink focus-ring" />}

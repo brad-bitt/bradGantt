@@ -38,14 +38,14 @@ export function ProjectsBrowser({ projects }: { projects: ProjectListItem[] }) {
     <div className="space-y-4">
       {avecOutils && (
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Projets à montrer" className="inline-flex overflow-hidden rounded-control border border-line bg-surface">
+          <div role="group" aria-label="Projets à montrer" className="inline-flex rounded-control border border-line bg-surface">
             {([['en-cours', 'En cours', projects.length - termines], ['termines', 'Terminés', termines]] as const).map(([v, label, n]) => (
               <button
                 key={v}
                 type="button"
                 aria-pressed={onglet === v}
                 onClick={() => setOnglet(v)}
-                className={cn('border-r border-line px-3 py-1 text-sm font-medium last:border-r-0 focus-ring', onglet === v ? 'bg-accent-soft' : 'hover:bg-paper')}
+                className={cn('zone-tactile border-r border-line px-3 py-1 text-sm font-medium [--zone-x:0px] first:rounded-l-[inherit] last:rounded-r-[inherit] last:border-r-0 focus-ring', onglet === v ? 'bg-accent-soft' : 'hover:bg-paper')}
               >
                 {label} <span className="font-mono text-ink-soft">{n}</span>
               </button>

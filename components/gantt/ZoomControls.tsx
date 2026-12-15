@@ -17,7 +17,7 @@ export function ZoomControls() {
   const zoom = useGanttStore((s) => s.zoom)
   const setZoom = useGanttStore((s) => s.setZoom)
   return (
-    <div role="group" aria-label="Zoom" className="inline-flex overflow-hidden rounded-control border border-line bg-surface">
+    <div role="group" aria-label="Zoom" className="inline-flex rounded-control border border-line bg-surface">
       {LEVELS.map((l) => (
         <button
           key={l.value}
@@ -28,7 +28,7 @@ export function ZoomControls() {
           // l'initiale est PEINTE, pour que zoom et boutons tiennent sur une ligne.
           aria-label={l.label}
           className={cn(
-            'px-2 py-1 text-sm font-medium transition-colors duration-200 border-r border-line last:border-r-0 focus-ring sm:px-3',
+            'zone-tactile h-8 min-w-8 px-2 text-sm font-medium transition-colors duration-200 border-r border-line [--zone-x:0px] first:rounded-l-[inherit] last:rounded-r-[inherit] last:border-r-0 focus-ring sm:h-auto sm:min-w-0 sm:px-3 sm:py-1',
             zoom === l.value ? 'bg-accent-soft text-ink' : 'hover:bg-paper',
           )}
         >

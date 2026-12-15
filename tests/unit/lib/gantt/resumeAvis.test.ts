@@ -32,6 +32,12 @@ describe('resumePourAvis', () => {
     // La consigne est dans le texte lui-même : une conversation neuve sait quoi en faire.
     expect(t).toContain('> **À qui relit ce planning** : donne ton avis')
     expect(t).toContain('renvoie le planning corrigé dans ce même format')
+    // Une correction sans explication ne s'apprend pas : le relecteur dit toujours pourquoi.
+    expect(t).toContain('Explique toujours tes corrections : ce qui allait')
+    expect(t).toContain('« ## Pourquoi ces corrections »')
+    expect(t).toContain('**Ce qui va bien**')
+    expect(t).toContain('**Ce qui ne va pas**')
+    expect(t).toContain('**Les corrections, une par une**')
     expect(t).toContain('- Période : 2026-12-01 → 2027-01-12 (43 jours)')
     expect(t).toContain('- Jour J : 2027-01-12 (dans 7 jours)')
     expect(t).toContain('- 3 tâches, 1 jalon, 1 groupe, 2 dépendances')

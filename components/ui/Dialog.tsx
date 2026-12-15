@@ -15,6 +15,8 @@ export interface DialogProps {
    * couleur de son statut, comme la carte d'où elle s'ouvre : on reconnaît l'objet qu'on édite.
    */
   accentClassName?: string
+  /** Fenêtre large sur ordinateur (un compte rendu qu'on écrit en grand). Le téléphone est déjà plein écran. */
+  large?: boolean
 }
 
 const focusableSelectors = [
@@ -47,7 +49,7 @@ const stop = (e: SyntheticEvent) => e.stopPropagation()
  * le pointeur, le clic et le double-clic, sinon un clic dans la fenêtre armerait le glisser d'une
  * carte de ticket ou suivrait le lien d'une carte de projet.
  */
-export function Dialog({ open, onClose, title, children, footer, accentClassName }: DialogProps) {
+export function Dialog({ open, onClose, title, children, footer, accentClassName, large = false }: DialogProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -132,7 +134,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
           contenu défile. Sur un téléphone, elle vient du bas, pleine largeur, coins hauts
           arrondis (spec §4), et s'arrête sous la barre d'état de l'appli installée. */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="anim-fenetre flex max-h-full w-full flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
+        className={cn('anim-fenetre flex max-h-full w-full flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:rounded-dialog transition-[max-width] duration-200', large ? 'sm:max-w-3xl' : 'sm:max-w-lg')}
         onClick={(e) => e.stopPropagation()}>
         <header className="flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-6">
           <div className="flex min-w-0 items-center gap-3">

@@ -1,6 +1,6 @@
 'use client'
 import { Chevron } from '@/components/ui/Chevron'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import { getGanttCommands } from '@/lib/gantt/client-commands'
@@ -9,11 +9,10 @@ import { TASK_COLORS, nextColor } from '@/lib/gantt/palette'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { addDays, durationDays, parseDate } from '@/lib/gantt/dates'
-import { anchorBounds } from '@/lib/gantt/scheduling'
+import { anchorBounds, debutAuPlusTot } from '@/lib/gantt/scheduling'
 import type { Task, TaskType } from '@/lib/gantt/types'
 import { Dialog } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
-import { Textarea } from '@/components/ui/Textarea'
 import { Select } from '@/components/ui/Select'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Button } from '@/components/ui/Button'
@@ -21,6 +20,10 @@ import { Badge } from '@/components/ui/Badge'
 import { STATUS_LABELS, TICKET_STATUS_BADGE } from '@/lib/tickets/types'
 import { cn } from '@/lib/utils'
 import { confirmer } from '@/lib/confirm/store'
+import { ChampNote } from '@/components/notes/ChampNote'
+import { TexteMisEnPage } from '@/components/notes/TexteMisEnPage'
+import { IconeNote } from '@/components/notes/IconeNote'
+import { basculerCase } from '@/lib/notes/miseEnPage'
 
 const TITLES: Record<TaskType, { create: string; edit: string }> = {
   task: { create: 'Nouvelle tâche', edit: 'Modifier la tâche' },
@@ -45,8 +48,12 @@ const COLOR_NAMES: Record<string, string> = {
 /** Les paliers d'avancement qu'on touche d'un doigt ; le curseur donne tout le reste. */
 const PALIERS = [0, 25, 50, 75, 100]
 
-/** Contrainte `tasks.notes` en base. */
-const NOTES_MAX_LENGTH = 4000
+/**
+ * Contrainte `tasks.notes` en base : 20 000 signes, de quoi tenir un vrai compte rendu
+ * (migration `20261216000001_comptes_rendus`). Une base pas encore migrée refuse au-delà de
+ * 4 000 : l'écriture échoue, la fenêtre reste ouverte et le toast le dit.
+ */
+const NOTES_MAX_LENGTH = 20000
 
 /** Une date ISO valide (le champ date rend '' tant qu'il est incomplet). */
 const isISO = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
@@ -64,10 +71,10 @@ export function TaskEditor() {
   const existing = useGanttStore((s) => (editor?.mode === 'edit' ? s.tasks[editor.taskId] : undefined))
 
   if (!editor) return null
-  // Défense en profondeur : les trois points d'ouverture (toolbar, double-clic barre, double-clic
-  // ligne de sidebar) filtrent déjà sur `canEdit`, mais `openEditor` reste appelable et un lecteur
-  // ne doit jamais voir un formulaire dont chaque écriture serait refusée par la RLS.
-  if (!canEdit) return null
+  // Un lecteur ne voit jamais un formulaire dont chaque écriture serait refusée par la RLS. Il
+  // peut en revanche LIRE une tâche qui a des notes (un compte rendu se lit) : la vue Liste lui
+  // ouvre cette fenêtre-là, sans champ.
+  if (!canEdit) return editor.mode === 'edit' && existing?.notes?.trim() ? <LectureTache task={existing} /> : null
   // La tâche visée a disparu pendant que la modale était ouverte (suppression optimiste, ou
   // rechargement du projet) : on ne rend pas un formulaire sur du vide.
   if (editor.mode === 'edit' && !existing) return null
@@ -110,6 +117,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
   const closeEditor = useGanttStore((s) => s.closeEditor)
   const members = useGanttStore((s) => s.members)
   const tasks = useGanttStore((s) => s.tasks)
+  const dependencies = useGanttStore((s) => s.dependencies)
   const today = useGanttStore((s) => s.today)
   const projectId = useGanttStore((s) => s.projectId)
   const ticketsEnabled = useGanttStore((s) => s.ticketsEnabled)
@@ -123,7 +131,13 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
    * suite d'une phase se placerait à une date que personne n'a vue à l'écran.
    */
   const anchorEnd = anchor ? anchorBounds(Object.values(tasks), anchor).endDate : null
-  const defaultStart = presetStart ?? (anchorEnd ? addDays(anchorEnd, 1) : today)
+  /** Le premier jour permis dans un groupe qui en attend un autre (`null` : aucune contrainte). */
+  const auPlusTotDans = (groupe: string | null) => (groupe ? debutAuPlusTot(tasks, Object.values(dependencies), groupe) : null)
+  const proposee = anchorEnd ? addDays(anchorEnd, 1) : today
+  const auPlusTot = auPlusTotDans(defaultParentId)
+  // Une tâche neuve dans un groupe qui attend un autre groupe naît après lui, pas aujourd'hui :
+  // sinon elle apparaîtrait avant la fin du groupe précédent, la flèche en rouge.
+  const defaultStart = presetStart ?? (auPlusTot && auPlusTot > proposee ? auPlusTot : proposee)
 
   const [title, setTitle] = useState(existing?.title ?? '')
   const [type, setType] = useState<TaskType>(defaultType)
@@ -139,8 +153,31 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
   const [color, setColor] = useState(() => existing?.color ?? nextColor(Object.values(tasks).map((t) => t.color)))
   const [assigneeId, setAssigneeId] = useState(existing?.assigneeId ?? '')
   const [parentId, setParentId] = useState(defaultParentId ?? '')
+  /**
+   * « Commence après », pour un groupe : le groupe qu'il attend. Un seul ici (le cas courant,
+   * « la communication après la logistique ») ; d'autres liens posés ailleurs restent intacts.
+   */
+  const liensDeGroupe = existing?.type === 'group'
+    ? Object.values(dependencies).filter((d) => d.toTaskId === existing.id && tasks[d.fromTaskId]?.type === 'group')
+    : []
+  const [apres, setApres] = useState(liensDeGroupe[0]?.fromTaskId ?? '')
   const [reglagesOuverts, setReglagesOuverts] = useState(Boolean(defaultParentId))
   const [notes, setNotes] = useState(existing?.notes ?? '')
+  /** Des notes déjà écrites se LISENT d'abord, mises en page ; « Modifier » ouvre le champ. */
+  const [ecritNotes, setEcritNotes] = useState(!existing?.notes?.trim())
+  /** « Écrire en grand » : la fenêtre s'élargit et le champ s'allonge, pour un vrai compte rendu. */
+  const [enGrand, setEnGrand] = useState(false)
+  const idNotes = useId()
+
+  /**
+   * Cocher une case en lisant : l'écran change tout de suite et la note s'enregistre seule, sans
+   * passer par « Enregistrer » — c'est un geste de lecture, comme dans Bougeotte.
+   */
+  function cocherEnLisant(ligne: number) {
+    const suite = basculerCase(notes, ligne)
+    setNotes(suite)
+    if (existing) void getGanttCommands().updateTask(existing.id, { notes: suite })
+  }
   const duree = isISO(startDate) && isISO(endDate) && endDate >= startDate ? durationDays(startDate, endDate) : null
 
   /** Déplacer le début garde la durée : on décale une tâche, on ne la raccourcit pas en douce. */
@@ -204,12 +241,18 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
       // Enregistrer sans rien avoir changé n'a pas à produire d'écriture : `updateTask` refuse
       // d'ailleurs un patch vide, et laisser la modale ouverte sur ce refus serait incompréhensible.
       ok = Object.keys(patch).length === 0 ? true : await cmd.updateTask(existing.id, patch)
+      const avant = liensDeGroupe[0]
+      if (ok && existing.type === 'group' && (avant?.fromTaskId ?? '') !== apres) {
+        if (avant) ok = await cmd.unlinkTasks(avant.id)
+        // Ses tâches glissent tout de suite après le groupe choisi : c'est ce que dit le réglage.
+        if (ok && apres) ok = await cmd.linkTasks(apres, existing.id, { pousser: true })
+      }
     } else {
       ok = (await cmd.createTask({
         ...fields,
-        // Un groupe ne s'enchaîne pas à un autre par une flèche : c'est un contenant, son
-        // empan est déduit de ses enfants. L'insertion dans l'ordre, elle, vaut pour les deux.
-        ...(anchor ? { after: { taskId: anchor.id, link: link && !isGroup } } : {}),
+        // Un groupe peut en attendre un autre : la flèche part de la fin du précédent (l'empan
+        // de ses tâches), et les tâches qu'on rangera dans le nouveau naîtront après elle.
+        ...(anchor ? { after: { taskId: anchor.id, link } } : {}),
       })) !== null
     }
     setBusy(false)
@@ -235,6 +278,7 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
       open
       onClose={closeEditor}
       title={dialogTitle}
+      large={enGrand}
       footer={
         <>
           {/* Destructif au repos : « Enregistrer » doit rester le seul noir de la fenêtre (spec §3). */}
@@ -344,12 +388,13 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
               Enchaînée après « {anchor.title} », qui se termine le{' '}
               {format(parseDate(anchorEnd!), 'd MMMM yyyy', { locale: fr })}.
             </p>
-            {!isGroup && (
-              <Checkbox
-                label="Lier à la tâche précédente"
-                checked={link}
-                onChange={(e) => setLink(e.target.checked)}
-              />
+            <Checkbox
+              label={anchor.type === 'group' ? 'Lier au groupe précédent' : 'Lier à la tâche précédente'}
+              checked={link}
+              onChange={(e) => setLink(e.target.checked)}
+            />
+            {isGroup && link && anchor.type === 'group' && (
+              <p className="text-xs text-ink-soft">Ses tâches commenceront après la fin de « {anchor.title} », et suivront si elle bouge.</p>
             )}
           </div>
         )}
@@ -379,6 +424,24 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           </div>
         </fieldset>
 
+        {/* L'enchaînement d'un groupe existant. Une flèche tirée à la main reste possible, mais un
+            groupe n'a pas de poignée : c'est ici qu'on dit « après la logistique ». */}
+        {existing?.type === 'group' && groups.length > 0 && (
+          <div className="space-y-1">
+            <Select
+              label="Commence après"
+              value={apres}
+              onChange={(e) => setApres(e.target.value)}
+              options={[{ value: '', label: 'Rien : libre' }, ...groups.map((g) => ({ value: g.id, label: `la fin de « ${g.title} »` }))]}
+            />
+            <p className="text-xs text-ink-soft">
+              {apres
+                ? 'Ses tâches glissent pour commencer le lendemain, et suivront si ce groupe s’allonge.'
+                : 'Les groupes peuvent se chevaucher. Choisis-en un pour que celui-ci l’attende.'}
+            </p>
+          </div>
+        )}
+
         {!isGroup && (
           <Select
             label="Assigné à"
@@ -388,16 +451,48 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           />
         )}
 
-        {!isGroup && (
-          <Textarea
-            label="Notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={NOTES_MAX_LENGTH}
-            rows={3}
-            placeholder="Adresse, téléphone, devis, à ne pas oublier…"
-          />
-        )}
+        {/* Notes et compte rendu : titres, listes, cases à cocher, gras, rouge… Le format est
+            celui des notes de Bougeotte (`lib/notes/miseEnPage`) ; la base garde du texte. */}
+        <section className="space-y-1" data-testid="notes-tache">
+          <div className="flex items-center justify-between gap-2">
+            <span id={idNotes} className="text-sm font-medium">{isMilestone ? 'Notes et compte rendu' : 'Notes'}</span>
+            <span className="flex items-center gap-1">
+              {!ecritNotes && (
+                <Button variant="quiet" size="sm" onClick={() => setEcritNotes(true)}>Modifier</Button>
+              )}
+              {ecritNotes && (
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  aria-pressed={enGrand}
+                  // Le champ garde le focus (et sa barre d'outils) : on agrandit sans quitter l'écriture.
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setEnGrand((g) => !g)}
+                  className="gap-1.5"
+                >
+                  <IconeNote nom={enGrand ? 'reduire' : 'agrandir'} taille={16} />
+                  {enGrand ? 'Réduire' : 'Écrire en grand'}
+                </Button>
+              )}
+            </span>
+          </div>
+          {ecritNotes ? (
+            <ChampNote
+              valeur={notes}
+              onChange={setNotes}
+              etiquettePar={idNotes}
+              maxLength={NOTES_MAX_LENGTH}
+              lignes={enGrand ? 16 : 4}
+              focusAuMontage={Boolean(existing?.notes?.trim())}
+              exemple={isMilestone ? 'Compte rendu, décisions, à faire… « # » un titre, « - » une liste, « [] » une case.' : 'Adresse, devis, à ne pas oublier… « - » une liste, « [] » une case.'}
+            />
+          ) : (
+            <div className="rounded-control border border-line bg-paper/60 px-3 py-2.5">
+              <TexteMisEnPage texte={notes} onCocher={cocherEnLisant} />
+            </div>
+          )}
+        </section>
 
         {/* Ce qu'on change rarement attend sous « Plus de réglages » ; ouvert d'emblée quand la
             tâche est déjà rangée dans un groupe, pour ne jamais cacher un réglage en vigueur. */}
@@ -423,7 +518,12 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
                 <Select
                   label="Groupe"
                   value={parentId}
-                  onChange={(e) => setParentId(e.target.value)}
+                  onChange={(e) => {
+                    setParentId(e.target.value)
+                    // Rangée dans un groupe qui en attend un autre, une tâche neuve se place après lui.
+                    const min = existing ? null : auPlusTotDans(e.target.value || null)
+                    if (min && isISO(startDate) && startDate < min) changeStart(min)
+                  }}
                   options={[{ value: '', label: 'Aucun' }, ...groups.map((g) => ({ value: g.id, label: g.title }))]}
                 />
               )}
@@ -464,6 +564,23 @@ function TaskEditorForm({ existing, defaultType, defaultParentId, afterTaskId, p
           </section>
         )}
       </form>
+    </Dialog>
+  )
+}
+
+/** La fiche d'une tâche pour qui ne peut que lire : ses dates, puis ses notes mises en page. */
+function LectureTache({ task }: { task: Task }) {
+  const closeEditor = useGanttStore((s) => s.closeEditor)
+  const jalon = task.type === 'milestone'
+  const date = (d: string) => format(parseDate(d), 'EEEE d MMMM yyyy', { locale: fr })
+  return (
+    <Dialog open onClose={closeEditor} title={task.title} footer={<Button onClick={closeEditor}>Fermer</Button>}>
+      <div className="space-y-3 pb-2">
+        <p className="text-sm text-ink-soft">
+          {jalon || task.startDate === task.endDate ? `Le ${date(task.startDate)}` : `Du ${date(task.startDate)} au ${date(task.endDate)}`}
+        </p>
+        <TexteMisEnPage texte={task.notes ?? ''} />
+      </div>
     </Dialog>
   )
 }

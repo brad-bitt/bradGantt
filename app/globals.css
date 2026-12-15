@@ -232,3 +232,31 @@
   #ouverture .charge-barre, #ouverture .ouverture-nom { animation: none; }
 }
 @media print { #ouverture { display: none; } }
+
+/* ===== Au doigt =====
+   Safari iOS zoome sur tout champ écrit sous 16 px dès qu'on le touche, et ne dézoome jamais :
+   la page reste agrandie, coupée sur les côtés. Les champs sont en 15 px (`text-base`) au bureau ;
+   au doigt, 16 px partout, quelle que soit la classe du champ. Hors couche, pour l'emporter sur
+   les utilitaires (`text-sm` d'un sélecteur compact, par exemple). */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset']),
+  select,
+  textarea { font-size: 16px; }
+}
+
+/* Zone tactile : une cible fait 44 px au doigt (Apple 44 pt, Material 48 dp). Quand la grandir à
+   l'œil casserait une barre dense (zoom J / S / M, « ⋯ » d'une ligne), on agrandit sa ZONE : un
+   pseudo-élément transparent, centré, qui reçoit le toucher pour le bouton. 44 px de haut ;
+   en largeur, `--zone-x` (demi-largeur visée, 22 px par défaut) — à 0 entre deux segments
+   accolés, sans quoi chacun mordrait sur son voisin. Rien ne change à la souris.
+   La position relative est en couche `components` : un `absolute` posé par l'appelant l'emporte. */
+@layer components {
+  @media (pointer: coarse) { .zone-tactile { position: relative; } }
+}
+@media (pointer: coarse) {
+  .zone-tactile::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) min(0px, calc(50% - var(--zone-x, 22px)));
+  }
+}

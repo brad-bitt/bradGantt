@@ -129,7 +129,8 @@ export function Menu({ label, entries, trigger, triggerClassName, align = 'end',
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         className={cn(
-          'inline-flex items-center justify-center rounded-control focus-ring',
+          // `zone-tactile` : 44 px de haut au doigt, sans grandir à l'œil (globals.css).
+          'zone-tactile inline-flex items-center justify-center rounded-control focus-ring',
           // Une seule taille pour tous les « ⋯ » : un `size-*` ajouté par l'appelant entrerait en
           // conflit avec celui-ci, et l'ordre des classes générées déciderait au hasard.
           dots && 'size-7 text-base leading-none text-ink-soft hover:bg-surface hover:text-ink',
@@ -170,7 +171,7 @@ export function Menu({ label, entries, trigger, triggerClassName, align = 'end',
                 tabIndex={-1}
                 onClick={() => { close(true); entry.onSelect() }}
                 className={cn(
-                  'block w-full rounded-control px-3 py-2 text-left text-base font-medium outline-none',
+                  'block w-full rounded-control px-3 py-2 text-left text-base font-medium outline-none touch:py-[11px]',
                   entry.danger
                     // Destructif sobre au repos, rouge voilé seulement sous le pointeur ou le focus.
                     ? 'text-danger hover:bg-danger/8 focus:bg-danger/8'

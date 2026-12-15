@@ -32,7 +32,7 @@ export function ProjectHeader({ projectId, projectName, ticketsEnabled, jourJ = 
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-line bg-paper px-4 pt-[env(safe-area-inset-top)] sm:h-[calc(3.5rem+env(safe-area-inset-top))] sm:flex-nowrap sm:gap-x-6 sm:px-6">
       {/* Le signe seul ramène à la liste : sur téléphone, le fil d'Ariane se réduit au nom. */}
-      <Link href="/projects" aria-label="Mes projets" className="flex h-12 shrink-0 items-center rounded-control focus-ring sm:h-auto">
+      <Link href="/projects" aria-label="Mes projets" className="zone-tactile flex h-12 shrink-0 items-center rounded-control focus-ring sm:h-auto">
         <Mark />
       </Link>
       <nav aria-label="Fil d'Ariane" className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm sm:flex-none">

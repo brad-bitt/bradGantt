@@ -59,7 +59,7 @@ export default async function SemainePage() {
           <Rubrique titre="Jalons à venir" taches={s.jalons} />
         </>
       )}
-      <Link href="/projects" className="inline-block text-sm font-medium underline-offset-4 hover:underline focus-ring">← Mes projets</Link>
+      <Link href="/projects" className="inline-block text-sm font-medium underline-offset-4 hover:underline focus-ring touch:py-3">← Mes projets</Link>
     </main>
   )
 }
@@ -80,12 +80,15 @@ function Rubrique({ titre, taches, danger, vide }: { titre: string; taches: Tach
                   ? <span aria-hidden className="mx-1 size-3 shrink-0 rotate-45 rounded-[2px]" style={{ background: t.color }} />
                   : <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: t.color }} />}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{t.title}</span>
-                  <span className="block truncate text-sm text-ink-soft">
-                    {t.projectName} · <span className="font-mono">{t.type === 'milestone' ? jour(t.startDate) : `${jour(t.startDate)} → ${jour(t.endDate)}`}</span>
+                  <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{t.title}</span>
+                  {/* Le projet puis les dates, qui passent à la ligne entre leurs morceaux : coupées
+                      par une ellipse, elles disparaissaient en entier sur un téléphone. */}
+                  <span className="block text-sm text-ink-soft [overflow-wrap:anywhere]">
+                    {t.projectName}{'\u00a0· '}<span className="whitespace-nowrap font-mono">{jour(t.startDate)}</span>
+                    {t.type !== 'milestone' && <> <span className="whitespace-nowrap font-mono">→ {jour(t.endDate)}</span></>}
                   </span>
                 </span>
-                {t.type === 'task' && t.progress > 0 && <span className="font-mono text-sm text-ink-soft">{t.progress} %</span>}
+                {t.type === 'task' && t.progress > 0 && <span className="shrink-0 whitespace-nowrap font-mono text-sm text-ink-soft">{t.progress} %</span>}
               </Link>
             </li>
           ))}

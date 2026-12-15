@@ -55,7 +55,7 @@ export function ListeTaches() {
               type="button"
               aria-expanded={faitOuvert}
               onClick={() => setFaitOuvert(!faitOuvert)}
-              className="flex w-full items-center gap-2 text-left font-display text-lg font-medium focus-ring"
+              className="flex w-full items-center gap-2 text-left font-display text-lg font-medium focus-ring touch:min-h-11"
             >
               <Chevron ouvert={faitOuvert} />
               Fait <span className="font-mono text-sm font-normal text-ink-soft">{rangee.fait.length}</span>
@@ -88,9 +88,11 @@ function Ligne({ task }: { task: Task }) {
   const jalon = task.type === 'milestone'
   const fait = !jalon && task.progress >= 100
   const duree = durationDays(task.startDate, task.endDate)
-  const dates = jalon
-    ? jour(task.startDate)
-    : `${jour(task.startDate)} → ${jour(task.endDate)} · ${duree} j`
+  // Les dates passent à la ligne entre leurs morceaux, jamais au milieu d'une date : coupées
+  // par une ellipse, la fin et la durée disparaissaient sur un téléphone.
+  const morceaux = jalon
+    ? [jour(task.startDate)]
+    : [jour(task.startDate), `→ ${jour(task.endDate)}\u00a0·`, `${duree} j`]
   const enCours = !jalon && !fait && task.startDate <= today
 
   function menu(e: MouseEvent<HTMLButtonElement>) {
@@ -111,7 +113,7 @@ function Ligne({ task }: { task: Task }) {
           aria-label={fait ? `Rouvrir « ${task.title} »` : `Marquer « ${task.title} » comme fait`}
           disabled={!canEdit}
           onClick={() => getGanttCommands().updateTask(task.id, { progress: fait ? 0 : 100 })}
-          className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 focus-ring disabled:opacity-60"
+          className="zone-tactile flex size-7 shrink-0 items-center justify-center rounded-full border-2 focus-ring [--zone-x:20px] disabled:opacity-60"
           style={{ borderColor: task.color, background: fait ? task.color : undefined }}
         >
           {fait && <span aria-hidden className="text-sm leading-none text-black/80">✓</span>}
@@ -119,15 +121,19 @@ function Ligne({ task }: { task: Task }) {
       )}
       <button
         type="button"
-        disabled={!canEdit}
+        // Un lecteur ouvre une tâche qui a des notes, pour les lire (`LectureTache`).
+        disabled={!canEdit && !task.notes?.trim()}
         onClick={() => openEditor({ mode: 'edit', taskId: task.id })}
         className="min-w-0 flex-1 text-left focus-ring disabled:cursor-default"
       >
-        <span className={cn('block truncate font-medium', fait && 'text-ink-soft line-through')}>{task.title}</span>
-        <span className="block truncate text-sm text-ink-soft">
-          <span className="font-mono">{dates}</span>
-          {group && <> · {group.title}</>}
-          {enCours && task.progress > 0 && <> · <span className="font-mono">{task.progress} %</span></>}
+        <span className={cn('line-clamp-2 font-medium [overflow-wrap:anywhere]', fait && 'text-ink-soft line-through')}>{task.title}</span>
+        <span className="block text-sm text-ink-soft [overflow-wrap:anywhere]">
+          {morceaux.map((m, i) => (
+            <span key={i}>{i > 0 && ' '}<span className="whitespace-nowrap font-mono">{m}</span></span>
+          ))}
+          {group && <>{'\u00a0· '}{group.title}</>}
+          {enCours && task.progress > 0 && <>{'\u00a0· '}<span className="whitespace-nowrap font-mono">{task.progress} %</span></>}
+          {task.notes?.trim() && <>{'\u00a0· '}<span className="whitespace-nowrap">{jalon ? 'compte rendu' : 'notes'}</span></>}
         </span>
       </button>
       {assignee && <Avatar name={assignee.displayName} color={assignee.color} src={assignee.avatarUrl} size="xs" />}
@@ -136,7 +142,7 @@ function Ligne({ task }: { task: Task }) {
           type="button"
           aria-label={`Actions de « ${task.title} »`}
           onClick={menu}
-          className="flex size-8 shrink-0 items-center justify-center rounded-control text-ink-soft hover:bg-ink/5 focus-ring"
+          className="zone-tactile flex size-8 shrink-0 items-center justify-center rounded-control text-ink-soft [--zone-x:22px] hover:bg-ink/5 focus-ring"
         >
           ⋯
         </button>

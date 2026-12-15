@@ -2,6 +2,8 @@
 import { useCallback, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
 import { useGanttStore } from '@/lib/gantt/store'
 import { getGanttCommands } from '@/lib/gantt/client-commands'
+import { questionGlisser } from '@/lib/gantt/glisser'
+import { confirmer } from '@/lib/confirm/store'
 import { DRAG_THRESHOLD_PX, pxToDays } from '@/lib/gantt/geometry'
 
 export type BarDragMode = 'move' | 'resize-start' | 'resize-end'
@@ -148,16 +150,26 @@ export function useTimelineDrag(timelineRef: RefObject<HTMLDivElement | null>): 
     if (start.current && start.current.pointerId !== e.pointerId) return
     start.current = null
     if (!d) return
-    // L'aperçu est retiré AVANT l'écriture : la commande applique le résultat de façon
-    // optimiste, et le laisser en place empilerait le delta du geste par-dessus les dates
-    // déjà décalées le temps de l'aller-retour réseau.
-    s.setDrag(null)
     const cmd = getGanttCommands()
-    if (d.mode === 'move') {
-      if (d.deltaDays !== 0) await cmd.moveTask(d.taskId, d.deltaDays)
-    } else if (d.mode === 'resize-start' || d.mode === 'resize-end') {
-      if (d.deltaDays !== 0) await cmd.resizeTask(d.taskId, d.mode === 'resize-start' ? 'start' : 'end', d.deltaDays)
-    } else if (d.mode === 'link') {
+    if ((d.mode === 'move' || d.mode === 'resize-start' || d.mode === 'resize-end') && d.deltaDays !== 0) {
+      // On demande avant d'écrire : un glisser se rate facilement au doigt (un défilement pris
+      // pour un déplacement). Pendant la question, l'APERÇU reste affiché — la barre où elle
+      // atterrirait, les suivantes décalées — pour qu'on réponde en voyant le résultat.
+      const question = questionGlisser(s.tasks, Object.values(s.dependencies), d.taskId, d.mode, d.deltaDays)
+      const garder = question
+        ? await confirmer(question.message, { detail: question.detail, confirmLabel: 'Laisser ici', annulerLabel: 'Remettre', ton: 'neutre' })
+        : true
+      // L'aperçu est retiré AVANT l'écriture : la commande applique le résultat de façon
+      // optimiste, et le laisser en place empilerait le delta du geste par-dessus les dates
+      // déjà décalées le temps de l'aller-retour réseau. Refusé, la barre revient d'elle-même.
+      useGanttStore.getState().setDrag(null)
+      if (!garder) return
+      if (d.mode === 'move') await cmd.moveTask(d.taskId, d.deltaDays)
+      else await cmd.resizeTask(d.taskId, d.mode === 'resize-start' ? 'start' : 'end', d.deltaDays)
+      return
+    }
+    s.setDrag(null)
+    if (d.mode === 'link') {
       const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-task-id]')
       const toId = target?.dataset.taskId
       if (toId) await cmd.linkTasks(d.fromTaskId, toId)

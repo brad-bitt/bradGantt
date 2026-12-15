@@ -122,6 +122,10 @@ test('déplacer une tâche emmène celle qui l’attend, et le décalage est enr
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 + 5 * 40, box.y + box.height / 2, { steps: 10 })
   await page.mouse.up()
+  // La question annonce déjà la suivante qu'elle emmène.
+  const question = page.getByRole('dialog', { name: 'Laisser « A » ici ?' })
+  await expect(question).toContainText('Une tâche qui en dépend est décalée avec elle.')
+  await question.getByRole('button', { name: 'Laisser ici' }).click()
 
   const b = page.locator('[data-task-id]', { hasText: 'B' }).first()
   await expect(b).toHaveAttribute('title', `B — ${isoInDays(12)} → ${isoInDays(14)}`)
