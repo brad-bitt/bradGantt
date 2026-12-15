@@ -15,8 +15,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     // Deux colonnes à partir de `lg`, empilées en dessous : le formulaire reste EN PREMIER dans
     // le document, donc en haut sur mobile et premier au clavier. La colonne de droite n'est
     // qu'une vitrine, elle ne doit jamais s'interposer avant le champ de connexion.
-    <main className="relative flex min-h-screen flex-col items-center justify-center p-4 pt-20 pb-16 sm:p-6 sm:pt-20 lg:pt-6">
-      <ThemeToggle className="absolute right-6 top-6" />
+    <main className="relative flex min-h-screen flex-col items-center justify-center p-4 pt-[calc(5rem+env(safe-area-inset-top))] pb-[calc(4rem+env(safe-area-inset-bottom))] sm:p-6 sm:pt-[calc(5rem+env(safe-area-inset-top))] lg:pt-[calc(1.5rem+env(safe-area-inset-top))]">
+      <ThemeToggle className="absolute right-6 top-[calc(1.5rem+env(safe-area-inset-top))]" />
       <div className="grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-16">
         <div className="w-full space-y-6 rounded-dialog border border-line bg-surface p-8">
           {/* Même signe et même nom que dans l'en-tête : on arrive sur la marque qu'on

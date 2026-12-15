@@ -121,7 +121,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
   if (!open) return null
   return createPortal(
     <div
-      className="anim-voile fixed inset-0 z-40 flex items-end justify-center bg-black/35 p-0 dark:bg-black/55 sm:items-center sm:p-4"
+      className="anim-voile fixed inset-0 z-40 flex items-end justify-center bg-black/35 p-0 pt-[calc(0.5rem+env(safe-area-inset-top))] dark:bg-black/55 sm:items-center sm:p-4"
       onPointerDown={stop}
       onDoubleClick={stop}
       onClick={(e) => { e.stopPropagation(); onClose() }}
@@ -130,7 +130,7 @@ export function Dialog({ open, onClose, title, children, footer, accentClassName
           côtés à la fois — l'overlay est en `fixed`, la page ne défile donc pas, et NI le titre
           NI les boutons du pied n'étaient atteignables. Header et pied restent ancrés, seul le
           contenu défile. Sur un téléphone, elle vient du bas, pleine largeur, coins hauts
-          arrondis (spec §4). */}
+          arrondis (spec §4), et s'arrête sous la barre d'état de l'appli installée. */}
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="anim-fenetre flex max-h-full w-full flex-col pb-[env(safe-area-inset-bottom)] sm:pb-0 rounded-t-dialog border border-line/60 bg-surface text-ink shadow-dialog focus-ring dark:border-line sm:max-w-lg sm:rounded-dialog"
         onClick={(e) => e.stopPropagation()}>

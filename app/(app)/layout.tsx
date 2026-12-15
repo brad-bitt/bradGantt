@@ -16,8 +16,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         avatarUrl: profile?.avatar_url ?? null,
       }}
     >
-      {/* Pas d'en-tête ici : chaque groupe de routes porte le sien (liste, ou projet). */}
-      <div className="min-h-screen flex flex-col pb-[env(safe-area-inset-bottom)]">{children}</div>
+      {/* Pas d'en-tête ici : chaque groupe de routes porte le sien (liste, ou projet), et avec
+          lui la marge de la barre d'état. Pas de marge du bas non plus : la page d'un projet
+          tient dans `h-dvh` et porte la sienne ; posée ici en plus, elle allongeait le document
+          de la barre d'accueil, et toute la page glissait sous l'heure au moindre geste. */}
+      <div className="min-h-dvh flex flex-col">{children}</div>
     </ProfileProvider>
   )
 }
