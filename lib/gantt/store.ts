@@ -49,7 +49,8 @@ export interface GanttState extends GanttData {
    * Demande de recentrage de la frise sur une date. `seq` change à CHAQUE demande, même pour la
    * même date : « Aujourd'hui » cliqué deux fois doit recentrer deux fois.
    */
-  scrollTarget: { date: string; seq: number } | null
+  /** Demande de défilement. Avec `fin`, c'est une barre : on ne bouge que si elle est hors champ, en douceur. */
+  scrollTarget: { date: string; fin?: string; seq: number } | null
   /**
    * Mise en évidence du retard, allumée depuis le pied de page. Un regard, pas une donnée : rien
    * n'est persisté, et `hydrate` l'éteint.
@@ -65,6 +66,8 @@ export interface GanttState extends GanttData {
   openMenu: (menu: Exclude<ContextMenuState, null>) => void
   closeMenu: () => void
   scrollToDate: (date: string) => void
+  /** Amène la frise jusqu'à la barre d'une tâche, si elle n'est pas déjà à l'écran. */
+  allerALaTache: (id: string) => void
   toggleHighlightLate: () => void
   setHighlightLate: (on: boolean) => void
   /**
@@ -136,6 +139,10 @@ export const useGanttStore = create<GanttState>((set, get) => ({
   openMenu: (menu) => set({ menu }),
   closeMenu: () => set({ menu: null }),
   scrollToDate: (date) => set({ scrollTarget: { date, seq: ++scrollSeq } }),
+  allerALaTache: (id) => {
+    const t = get().tasks[id]
+    if (t) set({ scrollTarget: { date: t.startDate, fin: t.endDate, seq: ++scrollSeq } })
+  },
   toggleHighlightLate: () => {
     const s = get()
     if (s.highlightLate) { set({ highlightLate: false }); return }

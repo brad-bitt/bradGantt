@@ -3,6 +3,7 @@ import {
   timelineWidth, dayColumns, monthCells, subCells, arrowPath, initialScrollLeft, SIDEBAR_WIDTH,
   sidebarWidthFor, COMPACT_BREAKPOINT, SIDEBAR_MIN_WIDTH,
   RESIZE_HANDLE_PX, resizeHandleWidth, extendRangeToWidth,
+  defilementVersBarre,
 } from '@/lib/gantt/geometry'
 import type { Zoom } from '@/lib/gantt/types'
 
@@ -259,5 +260,20 @@ describe('initialScrollLeft avec une sidebar compacte', () => {
   it('mesure le quart de contexte sur la largeur réellement visible', () => {
     // 390 de conteneur, 176 de sidebar => 214 visibles, quart = 53,5.
     expect(initialScrollLeft(1200, 390, 176)).toBe(1200 - 53.5)
+  })
+})
+
+describe('defilementVersBarre', () => {
+  it('ne bouge pas si la barre est déjà entièrement à l’écran', () => {
+    expect(defilementVersBarre(500, 600, 400, 300)).toBeNull()
+  })
+  it('amène une barre hors champ à droite au quart gauche de la frise', () => {
+    expect(defilementVersBarre(1200, 1300, 0, 400)).toBe(1100)
+  })
+  it('revient en arrière pour une barre passée, sans jamais descendre sous zéro', () => {
+    expect(defilementVersBarre(40, 120, 900, 400)).toBe(0)
+  })
+  it('une barre plus large que l’écran se cale sur son début', () => {
+    expect(defilementVersBarre(300, 2000, 300, 400)).toBe(200)
   })
 })
