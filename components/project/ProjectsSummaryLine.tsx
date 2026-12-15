@@ -44,7 +44,7 @@ export function ProjectsSummaryLine({ figures, lateOnly }: { figures: SummaryFig
           href={`/projects?filtre=${LATE_FILTER}`}
           aria-current={lateOnly ? 'page' : undefined}
           className={cn(
-            'rounded-control px-1.5 font-medium text-danger focus-ring hover:bg-danger/8',
+            'zone-tactile rounded-control px-1.5 font-medium text-danger focus-ring hover:bg-danger/8',
             // Or voilé = actif : le filtre posé se voit comme un segment sélectionné.
             lateOnly && 'bg-accent-soft text-ink hover:bg-accent-soft',
           )}

@@ -17,7 +17,7 @@ export function TicketBoard() {
 
   return (
     <div
-      className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto p-3 sm:p-6 md:grid-cols-3"
+      className="grid min-h-0 flex-1 grid-cols-1 content-start gap-6 overflow-y-auto p-3 sm:p-6 md:grid-cols-3"
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.onPointerUp}
       // Geste annulé par le navigateur ou l'OS (ex. : un défilement tactile reprend la main) :

@@ -43,18 +43,24 @@ async function projectWithTask(page: Page, kind: 'task' | 'milestone' = 'task'):
   return bar
 }
 
-/** Glissement au pointeur, en deux paliers pour produire de vrais `pointermove` intermédiaires. */
-async function dragBy(page: Page, x: number, y: number, dx: number) {
+/**
+ * Glissement au pointeur, en deux paliers pour produire de vrais `pointermove` intermédiaires.
+ * Au relâchement, l'appli demande si l'on garde la tâche là : `reponse` dit quoi répondre.
+ */
+async function dragBy(page: Page, x: number, y: number, dx: number, reponse: 'Laisser ici' | 'Remettre' = 'Laisser ici') {
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + dx / 2, y, { steps: 4 })
   await page.mouse.move(x + dx, y, { steps: 4 })
   await page.mouse.up()
+  const question = page.getByRole('dialog', { name: /^(Laisser|Garder la nouvelle durée de) « / })
+  await question.getByRole('button', { name: reponse }).click()
+  await expect(question).toHaveCount(0)
 }
 
-async function dragCenter(page: Page, bar: Locator, dx: number) {
+async function dragCenter(page: Page, bar: Locator, dx: number, reponse: 'Laisser ici' | 'Remettre' = 'Laisser ici') {
   const box = (await bar.boundingBox())!
-  await dragBy(page, box.x + box.width / 2, box.y + box.height / 2, dx)
+  await dragBy(page, box.x + box.width / 2, box.y + box.height / 2, dx, reponse)
 }
 
 const title = (start: number, end: number) => `Dev — ${isoInDays(start)} → ${isoInDays(end)}`
@@ -74,6 +80,30 @@ test('déplacer une barre conserve sa durée et la nouvelle position est persist
   // L'état optimiste ne prouve rien : seul le rechargement dit ce qui est en base.
   await page.reload()
   await expect(page.locator('[data-task-id]', { hasText: 'Dev' })).toHaveAttribute('title', title(START + 1, END + 1))
+})
+
+test('au relâchement, l\'appli demande ; « Remettre » ramène la barre sans rien écrire', async ({ page }) => {
+  await loginAs(page, 'alice')
+  const bar = await projectWithTask(page)
+  const patchs: string[] = []
+  page.on('request', (r) => { if (r.method() === 'PATCH' && r.url().includes('/rest/v1/tasks')) patchs.push(r.url()) })
+
+  // La question dit où la tâche atterrirait ; pendant qu'elle est posée, la barre y est déjà.
+  const box = (await bar.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 2 * PX_PER_DAY.day, box.y + box.height / 2, { steps: 6 })
+  await page.mouse.up()
+  const question = page.getByRole('dialog', { name: 'Laisser « Dev » ici ?' })
+  await expect(question).toBeVisible()
+  await expect(question).toContainText('(3 jours)')
+  await expect(bar).toHaveAttribute('title', title(START + 2, END + 2))
+
+  await question.getByRole('button', { name: 'Remettre' }).click()
+  await expect(bar).toHaveAttribute('title', title(START, END))
+  expect(patchs).toEqual([])
+  await page.reload()
+  await expect(page.locator('[data-task-id]', { hasText: 'Dev' })).toHaveAttribute('title', title(START, END))
 })
 
 test('un jalon se déplace aussi, et reste sur un seul jour', async ({ page }) => {

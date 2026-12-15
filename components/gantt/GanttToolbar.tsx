@@ -27,10 +27,22 @@ export function GanttToolbar() {
   const frise = useVue() === 'frise'
   const jourJ = useGanttStore((s) => s.jourJ)
   const rebours = compteARebours(jourJ, today)
-  const create = (type: TaskType) => openEditor({ mode: 'create', parentId: null, type })
+  /**
+   * Un groupe, ou une tâche d'un groupe, est sélectionné : la tâche ou le jalon neufs y entrent
+   * d'emblée (on vient de toucher la logistique, on ajoute à la logistique). Le réglage reste
+   * visible et modifiable dans la fenêtre, sous « Plus de réglages », ouvert d'office.
+   */
+  const create = (type: TaskType) => {
+    const s = useGanttStore.getState()
+    const choisie = s.selection?.kind === 'task' ? s.tasks[s.selection.id] : undefined
+    const groupe = type === 'group' || !choisie ? null : choisie.type === 'group' ? choisie.id : choisie.parentId
+    openEditor({ mode: 'create', parentId: groupe && s.tasks[groupe]?.type === 'group' ? groupe : null, type })
+  }
 
+  // `flex-wrap` : sur un très petit téléphone (320 px), ou avec le compte à rebours du jour J, la
+  // barre passe sur deux rangées plutôt que d'écraser « Frise / Liste ».
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:gap-3 sm:px-6 short:py-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 short:py-1">
       <ChoixVue />
       {frise && <ZoomControls />}
       {/* Sur téléphone, la barre ne garde que J / S / M et « + » : « Aujourd'hui » n'y tient pas.

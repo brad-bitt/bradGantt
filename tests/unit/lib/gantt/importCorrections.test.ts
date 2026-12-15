@@ -36,6 +36,20 @@ function remplacerLigne(texte: string, id: string, ligne: string) {
 }
 
 describe('importer des corrections', () => {
+  it('lit le planning sous les explications : « Pourquoi ces corrections » n’ajoute rien', () => {
+    const explications = [
+      '## Pourquoi ces corrections', '',
+      '1. **Ce qui va bien** : le budget est posé tôt, à garder.',
+      '2. **Ce qui ne va pas** : la sono est trop courte.',
+      '- #3 Sono : passe à 3 jours, le montage prend une journée de plus.', '',
+    ].join('\n')
+    const plan = importer(explications + '\n' + exporte())
+    expect(plan.creations).toHaveLength(0)
+    expect(plan.modifications).toHaveLength(0)
+    expect(plan.suppressions).toHaveLength(0)
+    expect(plan.avertissements).toHaveLength(0)
+  })
+
   it('le texte exporté, réimporté tel quel, ne change rien', () => {
     const plan = importer(exporte())
     expect(plan.total).toBe(0)

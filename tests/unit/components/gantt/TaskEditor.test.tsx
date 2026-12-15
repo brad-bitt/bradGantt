@@ -9,17 +9,21 @@ import { monterConfirmation, repondreA } from '../../helpers/confirmation'
 const createTask = vi.fn()
 const updateTask = vi.fn()
 const deleteTask = vi.fn()
+const linkTasks = vi.fn(async () => true)
+const unlinkTasks = vi.fn(async () => true)
 vi.mock('@/lib/gantt/client-commands', () => ({
   getGanttCommands: () => ({
     createTask: (...args: unknown[]) => createTask(...args),
     updateTask: (...args: unknown[]) => updateTask(...args),
     deleteTask: (...args: unknown[]) => deleteTask(...args),
+    linkTasks: (...args: unknown[]) => linkTasks(...(args as [])),
+    unlinkTasks: (...args: unknown[]) => unlinkTasks(...(args as [])),
   }),
 }))
 
 const TODAY = '2026-09-15'
 
-function hydrate(tasks: Task[] = [], myRole: Role = 'owner') {
+function hydrate(tasks: Task[] = [], myRole: Role = 'owner', dependencies: { id: string; projectId: string; fromTaskId: string; toTaskId: string }[] = []) {
   act(() => {
     useGanttStore.getState().hydrate({
       projectId: 'p1',
@@ -27,7 +31,7 @@ function hydrate(tasks: Task[] = [], myRole: Role = 'owner') {
       myRole,
       members: [{ userId: 'u1', role: 'editor', displayName: 'Alice Test', email: 'a@test.local', avatarUrl: null, color: '#FF8A3D' }],
       tasks,
-      dependencies: [],
+      dependencies,
       today: TODAY,
     })
   })
@@ -38,6 +42,8 @@ function open(editor: Parameters<ReturnType<typeof useGanttStore.getState>['open
 }
 
 beforeEach(() => {
+  linkTasks.mockClear()
+  unlinkTasks.mockClear()
   createTask.mockReset().mockResolvedValue(makeTask())
   updateTask.mockReset().mockResolvedValue(true)
   deleteTask.mockReset().mockResolvedValue(true)
@@ -361,6 +367,41 @@ describe('TaskEditor : pertes de donnée silencieuses', () => {
     expect(updateTask).toHaveBeenCalledWith('t1', { notes: 'Code 1234' })
   })
 
+  it('des notes déjà écrites se lisent mises en page ; une case se coche en lisant, enregistrée aussitôt', async () => {
+    hydrate([makeTask({ id: 't1', type: 'milestone', notes: '# Réunion du 12\n- [ ] Envoyer le devis\n**Décidé** : on garde la salle' })])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    const notes = screen.getByTestId('notes-tache')
+    expect(within(notes).getByRole('heading', { name: 'Réunion du 12' })).toBeInTheDocument()
+    expect(within(notes).getByText('Décidé').tagName).toBe('STRONG')
+    await userEvent.click(within(notes).getByRole('checkbox', { name: 'Envoyer le devis' }))
+    expect(updateTask).toHaveBeenCalledWith('t1', { notes: '# Réunion du 12\n- [x] Envoyer le devis\n**Décidé** : on garde la salle' })
+    expect(within(notes).getByRole('checkbox', { name: 'Envoyer le devis' })).toBeChecked()
+    // « Modifier » ouvre le champ, avec le texte tel qu'on le lit.
+    await userEvent.click(within(notes).getByRole('button', { name: 'Modifier' }))
+    expect(within(notes).getByRole('textbox')).toHaveTextContent('Envoyer le devis')
+  })
+
+  it('« Écrire en grand » élargit la fenêtre pour un compte rendu', async () => {
+    hydrate([makeTask({ id: 't1' })])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.className).toContain('sm:max-w-lg')
+    await userEvent.click(screen.getByRole('button', { name: 'Écrire en grand' }))
+    expect(dialog.className).toContain('sm:max-w-3xl')
+    expect(screen.getByRole('button', { name: 'Réduire' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('un lecteur lit les notes d’une tâche, sans aucun champ', () => {
+    hydrate([makeTask({ id: 't1', title: 'Bilan', notes: '- Salle trop petite' })], 'viewer')
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 't1' })
+    const dialog = screen.getByRole('dialog', { name: 'Bilan' })
+    expect(within(dialog).getByRole('listitem')).toHaveTextContent('Salle trop petite')
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
   it('convertir une tâche en jalon annonce nommément ce qui sera perdu', async () => {
     hydrate([makeTask({ id: 't1', startDate: '2026-09-01', endDate: '2026-09-09', progress: 60 })])
     render(<TaskEditor />)
@@ -383,5 +424,49 @@ describe('TaskEditor : pertes de donnée silencieuses', () => {
     open({ mode: 'edit', taskId: 't1' })
     await userEvent.selectOptions(screen.getByLabelText('Type'), 'milestone')
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('TaskEditor : groupes enchaînés', () => {
+  const logistique = makeTask({ id: 'g1', type: 'group', title: 'Logistique' })
+  const l1 = makeTask({ id: 'l1', parentId: 'g1', startDate: '2026-10-01', endDate: '2026-10-10' })
+  const com = makeTask({ id: 'g2', type: 'group', title: 'Communication' })
+
+  it('« Commence après » lie le groupe en le poussant derrière celui choisi', async () => {
+    hydrate([logistique, l1, com])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 'g2' })
+    await userEvent.selectOptions(screen.getByLabelText('Commence après'), 'g1')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(linkTasks).toHaveBeenCalledWith('g1', 'g2', { pousser: true })
+    expect(unlinkTasks).not.toHaveBeenCalled()
+  })
+
+  it('« Rien : libre » retire le lien existant', async () => {
+    hydrate([logistique, l1, com], 'owner', [{ id: 'd1', projectId: 'p1', fromTaskId: 'g1', toTaskId: 'g2' }])
+    render(<TaskEditor />)
+    open({ mode: 'edit', taskId: 'g2' })
+    expect(screen.getByLabelText('Commence après')).toHaveValue('g1')
+    await userEvent.selectOptions(screen.getByLabelText('Commence après'), '')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(unlinkTasks).toHaveBeenCalledWith('d1')
+    expect(linkTasks).not.toHaveBeenCalled()
+  })
+
+  it('une tâche neuve dans un groupe qui en attend un autre naît après lui', () => {
+    hydrate([logistique, l1, com], 'owner', [{ id: 'd1', projectId: 'p1', fromTaskId: 'g1', toTaskId: 'g2' }])
+    render(<TaskEditor />)
+    open({ mode: 'create', parentId: 'g2', type: 'task' })
+    expect(screen.getByLabelText('Début')).toHaveValue('2026-10-11')
+  })
+
+  it('« Groupe suivant » propose de lier au groupe précédent', async () => {
+    hydrate([logistique, l1])
+    render(<TaskEditor />)
+    open({ mode: 'create', parentId: null, type: 'group', afterTaskId: 'g1' })
+    expect(screen.getByRole('checkbox', { name: 'Lier au groupe précédent' })).toBeChecked()
+    await userEvent.type(screen.getByLabelText('Titre'), 'Communication')
+    await userEvent.click(screen.getByRole('button', { name: 'Créer' }))
+    expect(createTask).toHaveBeenCalledWith(expect.objectContaining({ type: 'group', after: { taskId: 'g1', link: true } }))
   })
 })

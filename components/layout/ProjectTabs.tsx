@@ -37,7 +37,7 @@ export function ProjectTabs({ projectId, ticketsEnabled, isOwner, className }: {
 
   return (
     // `overflow-x-auto` : sur un téléphone, la rangée des onglets défile plutôt que d'élargir la page.
-    <nav aria-label="Sections du projet" className={cn('flex h-10 items-stretch gap-5 overflow-x-auto sm:h-14', className)}>
+    <nav aria-label="Sections du projet" className={cn('flex h-11 items-stretch gap-5 overflow-x-auto sm:h-14', className)}>
       {tabs.map((t) => (
         <Link
           key={t.id}

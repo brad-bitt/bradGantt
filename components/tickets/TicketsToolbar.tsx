@@ -35,7 +35,7 @@ export function TicketsToolbar({ view }: { view: 'board' | 'list' }) {
       href={target === 'list' ? `/projects/${projectId}/tickets?vue=liste` : `/projects/${projectId}/tickets`}
       aria-current={view === target ? 'page' : undefined}
       className={cn(
-        'border-r border-line px-3 py-1 text-sm font-medium last:border-r-0 focus-ring',
+        'zone-tactile border-r border-line px-3 py-1 text-sm font-medium [--zone-x:0px] first:rounded-l-[inherit] last:rounded-r-[inherit] last:border-r-0 focus-ring',
         view === target ? 'bg-accent-soft text-ink' : 'hover:bg-paper',
       )}
     >
@@ -45,7 +45,7 @@ export function TicketsToolbar({ view }: { view: 'board' | 'list' }) {
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2 sm:gap-4 sm:px-6">
-      <nav aria-label="Vue" className="inline-flex overflow-hidden rounded-control border border-line bg-surface">{segment('board', 'Kanban')}{segment('list', 'Liste')}</nav>
+      <nav aria-label="Vue" className="inline-flex rounded-control border border-line bg-surface">{segment('board', 'Kanban')}{segment('list', 'Liste')}</nav>
       {/* Au bureau, les filtres en ligne ; sur téléphone, derrière « Filtres » : trois sélecteurs
           côte à côte élargissaient la page. */}
       <div className="hidden items-center gap-2 sm:flex"><TicketFilterFields compact /></div>

@@ -1,0 +1,216 @@
+/* Une note lue : titres, listes, cases et styles, dans les polices de l'appli. */
+.texte {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 72ch;
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.paragraphe {
+  margin: 0;
+}
+
+.titre,
+.intertitre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.titre {
+  font-size: 22px;
+}
+
+.intertitre {
+  font-size: 18px;
+}
+
+/* Un titre qui suit du texte s'en détache un peu plus qu'un paragraphe. */
+.texte > * + .titre,
+.texte > * + .intertitre {
+  margin-top: 6px;
+}
+
+.blocListe {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.liste {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+ul.liste {
+  list-style: disc;
+}
+
+ol.liste {
+  list-style: decimal;
+}
+
+.liste li + li,
+.liste li > .liste {
+  margin-top: 4px;
+}
+
+.liste li::marker {
+  color: var(--color-ink-soft);
+}
+
+/* Les cases : pas de puce, la case est la marque. */
+ul.cases {
+  list-style: none;
+  padding-left: 0;
+}
+
+li > .cases {
+  padding-left: 1.4em;
+}
+
+.ligneCase {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.boite {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.case {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1.5px solid var(--color-ink-soft);
+  border-radius: 4px;
+  background: var(--color-surface);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.case:enabled {
+  cursor: pointer;
+}
+
+.case:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.case:checked {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+}
+
+.coche {
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--color-paper);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.case:checked + .coche {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.texteCase {
+  min-width: 0;
+}
+
+/* Une case cochée : sa ligne grise et barrée, pas ses sous-éléments. */
+.element[data-coche] > .ligneCase .texteCase {
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+}
+
+.lien {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gras {
+  font-weight: 600;
+}
+
+.italique {
+  font-style: italic;
+}
+
+.souligne {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.barre {
+  text-decoration: line-through;
+}
+
+.rouge {
+  color: var(--color-danger);
+}
+
+/* ─── L'aperçu : une ligne qu'on touche ──────────────────────────────── */
+
+.titreApercu {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.elementApercu[data-coche] {
+  color: var(--color-ink-soft);
+  text-decoration: line-through;
+}
+
+.marquePuce {
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin: 0 0.55em 0.14em 0.15em;
+  border-radius: 50%;
+  background: var(--color-ink-soft);
+  vertical-align: middle;
+}
+
+.marqueNumero::before {
+  content: attr(data-numero);
+  margin-right: 0.4em;
+  color: var(--color-ink-soft);
+}
+
+.marqueCase {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.45em;
+  border: 1px solid var(--color-ink-soft);
+  border-radius: 3px;
+  vertical-align: -0.08em;
+}
+
+[data-coche] > .marqueCase {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+}

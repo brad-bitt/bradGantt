@@ -12,7 +12,7 @@ export function ChoixVue() {
   const vue = useVue()
   const choisir = useVueStore((s) => s.choisir)
   return (
-    <div role="group" aria-label="Vue" className="inline-flex overflow-hidden rounded-control border border-line bg-surface">
+    <div role="group" aria-label="Vue" className="inline-flex rounded-control border border-line bg-surface">
       {VUES.map((v) => (
         <button
           key={v.value}
@@ -20,7 +20,7 @@ export function ChoixVue() {
           aria-pressed={vue === v.value}
           onClick={() => choisir(v.value)}
           className={cn(
-            'border-r border-line px-2 py-1 text-sm font-medium last:border-r-0 focus-ring sm:px-3',
+            'zone-tactile h-8 border-r border-line px-2 text-sm font-medium [--zone-x:0px] first:rounded-l-[inherit] last:rounded-r-[inherit] last:border-r-0 focus-ring sm:h-auto sm:px-3 sm:py-1',
             vue === v.value ? 'bg-accent-soft text-ink' : 'hover:bg-paper',
           )}
         >

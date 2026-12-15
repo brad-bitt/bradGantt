@@ -1,0 +1,300 @@
+/* Le champ d'une note : un cadre de zone de texte, sa barre, et le texte mis en forme dedans.
+   Repris de Bougeotte ; les couleurs, rayons et polices sont ceux de bradGantt (`@theme`). */
+.cadre {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  transition: border-color 150ms ease;
+}
+
+/* Le contour d'un champ actif, porté par le cadre : la barre est dedans, la toucher ne doit
+   pas l'éteindre. */
+.cadre:focus-within {
+  border-color: var(--color-ink);
+}
+
+.cadre:has(.saisie:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-accent);
+}
+
+/* ─── La barre : visible quand on écrit, collée en haut quand le texte défile ───
+   `data-ecrit` et non `:focus-within` : la barre attend la fin du clic qui fait quitter le
+   champ pour se ranger (`useBarreEnEcrivant`). */
+.outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 6px 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background: var(--color-surface);
+}
+
+.cadre[data-ecrit] .outils {
+  display: flex;
+}
+
+.rangee {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.formats {
+  display: flex;
+  flex-direction: column;
+  padding-top: 2px;
+  border-top: 1px solid var(--color-line);
+}
+
+.outil {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* Au doigt, la cible fait 44 px. */
+@media (pointer: coarse) {
+  .outil {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .outil:hover {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+}
+
+.outilTexte {
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+/* Pressé (la ligne est déjà une liste, le texte déjà en gras…) : l'aplat inversé. */
+.outil[aria-pressed='true'],
+.outil[aria-expanded='true'] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.outil[aria-disabled='true'] {
+  color: var(--color-ink-soft);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.aa {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rouge {
+  color: var(--color-danger);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 2px;
+}
+
+.outil[aria-pressed='true'] .rouge {
+  color: inherit;
+}
+
+/* ─── Le texte ─────────────────────────────────────────────────────────── */
+
+.zone {
+  position: relative;
+  min-width: 0;
+}
+
+.saisie {
+  min-height: calc(var(--lignes, 3) * 1.5em + 20px);
+  padding: 10px 12px;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+  cursor: text;
+}
+
+/* Un champ sous 16 px fait zoomer Safari au focus, et il ne dézoome plus. */
+@media (pointer: coarse) {
+  .saisie,
+  .exemple {
+    font-size: 16px;
+  }
+}
+
+.saisie b,
+.saisie strong {
+  font-weight: 600;
+}
+
+.saisie u {
+  text-underline-offset: 3px;
+}
+
+.saisie [data-rouge] {
+  color: var(--color-danger);
+}
+
+/* Titres : ceux de l'appli, en Fraunces, comme à la lecture. */
+.saisie > [data-bloc='titre'],
+.saisie > [data-bloc='intertitre'] {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.saisie > [data-bloc='titre'] {
+  font-size: 22px;
+}
+
+.saisie > [data-bloc='intertitre'] {
+  font-size: 18px;
+}
+
+.saisie > [data-bloc='titre'] b,
+.saisie > [data-bloc='intertitre'] b {
+  font-weight: inherit;
+}
+
+/* Une ligne de liste : un retrait par cran, la marque dessinée dans la marge. Jamais du texte :
+   le curseur n'y tombe pas, et le texte gardé ne la répète pas. */
+.saisie > [data-bloc='puce'],
+.saisie > [data-bloc='numero'],
+.saisie > [data-bloc='case'] {
+  position: relative;
+  padding-left: calc(var(--retrait, 0em) + 1.7em);
+}
+
+.saisie > [data-niveau='1'] {
+  --retrait: 1.5em;
+}
+
+.saisie > [data-niveau='2'] {
+  --retrait: 3em;
+}
+
+.saisie > [data-niveau='3'] {
+  --retrait: 4.5em;
+}
+
+.saisie > [data-bloc='puce']::before {
+  content: '';
+  position: absolute;
+  top: 0.58em;
+  left: calc(var(--retrait, 0em) + 0.55em);
+  width: 0.34em;
+  height: 0.34em;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+/* Les crans se distinguent comme sur l'iPhone : rond plein, rond vide, carré. */
+.saisie > [data-bloc='puce'][data-niveau='1']::before {
+  border: 1px solid var(--color-ink);
+  background: none;
+}
+
+.saisie > [data-bloc='puce'][data-niveau='2']::before {
+  border-radius: 1px;
+}
+
+.saisie > [data-bloc='numero']::before {
+  content: attr(data-numero) '.';
+  position: absolute;
+  top: 0;
+  left: var(--retrait, 0em);
+  width: 1.4em;
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* La case, qu'on touche pour cocher. */
+.saisie > [data-bloc='case']::before {
+  content: '';
+  position: absolute;
+  top: 0.22em;
+  left: calc(var(--retrait, 0em) + 0.1em);
+  width: 1.08em;
+  height: 1.08em;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-ink-soft);
+  border-radius: 4px;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.saisie > [data-bloc='case'][data-coche]::before {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+}
+
+.saisie > [data-bloc='case'][data-coche]::after {
+  content: '';
+  position: absolute;
+  top: 0.36em;
+  left: calc(var(--retrait, 0em) + 0.49em);
+  width: 0.28em;
+  height: 0.56em;
+  border: solid var(--color-paper);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* Cochée, la ligne passe en gris — sans barre : le barré reste un style qu'on choisit, et le
+   bouton « Barré » ne doit pas le croire posé. */
+.saisie > [data-bloc='case'][data-coche] {
+  color: var(--color-ink-soft);
+}
+
+/* L'exemple, posé sur le champ vide plutôt que dedans : un pseudo-élément dans une zone
+   éditable fait passer le curseur après lui. */
+.exemple {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  left: 12px;
+  color: color-mix(in srgb, var(--color-ink-soft) 70%, transparent);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  pointer-events: none;
+}

@@ -38,17 +38,24 @@ export function wouldCreateCycle(deps: Dependency[], fromId: string, toId: strin
   return false
 }
 
-export type LinkReason = 'self' | 'duplicate' | 'cycle'
+export type LinkReason = 'self' | 'duplicate' | 'cycle' | 'inside'
 export type LinkCheck = { ok: true } | { ok: false; reason: LinkReason }
 
 export const LINK_ERRORS: Record<LinkReason, string> = {
   self: "Une tâche ne peut pas dépendre d'elle-même",
   duplicate: 'Cette dépendance existe déjà',
   cycle: 'Dépendance refusée : cela créerait un cycle',
+  inside: 'Un groupe ne peut pas attendre ses propres tâches (ni l’inverse)',
 }
 
-export function checkLink(deps: Dependency[], fromId: string, toId: string): LinkCheck {
+/**
+ * `tasks`, facultatif : de quoi refuser un lien entre un groupe et une tâche qu'il contient. Le
+ * groupe dure ce que durent ses tâches ; « la tâche attend la fin de son groupe » la pousserait
+ * au-delà de sa propre fin, sans fin.
+ */
+export function checkLink(deps: Dependency[], fromId: string, toId: string, tasks?: Record<string, Task>): LinkCheck {
   if (fromId === toId) return { ok: false, reason: 'self' }
+  if (tasks && (tasks[toId]?.parentId === fromId || tasks[fromId]?.parentId === toId)) return { ok: false, reason: 'inside' }
   if (deps.some((d) => d.fromTaskId === fromId && d.toTaskId === toId)) return { ok: false, reason: 'duplicate' }
   if (wouldCreateCycle(deps, fromId, toId)) return { ok: false, reason: 'cycle' }
   return { ok: true }
@@ -192,40 +199,90 @@ function earliestStart(type: Task['type'], endDate: string): string {
   return type === 'milestone' ? endDate : addDays(endDate, 1)
 }
 
+/** Les tâches rangées dans chaque groupe (seuls les groupes ont des enfants qui comptent ici). */
+function enfantsDesGroupes(tasks: Record<string, Task>): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const t of Object.values(tasks)) {
+    if (t.parentId === null || tasks[t.parentId]?.type !== 'group') continue
+    out.set(t.parentId, [...(out.get(t.parentId) ?? []), t.id])
+  }
+  return out
+}
+
 /**
  * Fin → début : une tâche liée commence au plus tôt le LENDEMAIN de la fin de celle qu'elle
  * attend (la règle d'« Ajouter après »). Quand des dates changent (`changed`), rend les nouvelles
  * dates des tâches suivantes qu'il faut décaler, de proche en proche, en gardant leur durée.
  *
  * Jamais vers le passé : une suivante qui a de la marge reste où elle est — avancer une tâche ne
- * tire pas tout le projet derrière elle. Les groupes sont ignorés : leurs dates sont celles de
- * leurs tâches, ce sont elles qui bougent.
+ * tire pas tout le projet derrière elle.
+ *
+ * Un groupe peut en attendre un autre (« la communication commence après la logistique ») : un
+ * groupe a pour dates l'empan de ses tâches, comme sur la frise. S'il est la source, sa fin est
+ * la fin de sa dernière tâche — une tâche qui s'allonge dans le groupe pousse donc ce qui attend
+ * le groupe. S'il est la cible, ce sont SES TÂCHES qui glissent, toutes du même nombre de jours,
+ * pour que la première commence le lendemain : le groupe se déplace d'un bloc, l'écart entre ses
+ * tâches ne bouge pas. Une tâche que l'on vient de placer à la main (`changed`) n'est jamais
+ * reprise : si elle commence trop tôt, le lien se dessine en rouge, comme pour deux tâches.
+ * Un groupe vide se comporte comme une tâche : ses dates stockées sont celles qu'on voit.
  */
 export function pushSuccessors(
   tasks: Record<string, Task>,
   deps: Dependency[],
   changed: Record<string, Dated>,
 ): Record<string, Dated> {
-  const dates = (id: string): Dated | undefined => changed[id] ?? out[id] ?? tasks[id]
   const out: Record<string, Dated> = {}
+  const enfants = enfantsDesGroupes(tasks)
+  const brut = (id: string): Dated | undefined => changed[id] ?? out[id] ?? tasks[id]
+  const dates = (id: string): Dated | undefined => {
+    const t = tasks[id]
+    if (t?.type === 'group' && enfants.has(id)) {
+      return groupBounds(enfants.get(id)!.map(brut).filter((d): d is Dated => d !== undefined)) ?? brut(id)
+    }
+    return brut(id)
+  }
   const next = new Map<string, string[]>()
   for (const d of deps) next.set(d.fromTaskId, [...(next.get(d.fromTaskId) ?? []), d.toTaskId])
   const queue = Object.keys(changed)
+  /** Une tâche a bougé : son groupe a peut-être changé de fin, ce qui l'attend doit être revu. */
+  const revoir = (id: string) => {
+    queue.push(id)
+    const parent = tasks[id]?.parentId
+    if (parent && tasks[parent]?.type === 'group') queue.push(parent)
+  }
+  for (const id of Object.keys(changed)) {
+    const parent = tasks[id]?.parentId
+    if (parent && tasks[parent]?.type === 'group') queue.push(parent)
+  }
   // Garde-fou : `checkLink` refuse les cycles, mais une base modifiée à la main pourrait en avoir.
-  let budget = deps.length * 4 + 16
+  let budget = (deps.length + Object.keys(tasks).length) * 4 + 16
   while (queue.length && budget-- > 0) {
     const id = queue.shift()!
     const from = tasks[id]
     const fromDates = dates(id)
-    if (!from || !fromDates || from.type === 'group') continue
+    if (!from || !fromDates) continue
+    const earliest = earliestStart(from.type, fromDates.endDate)
     for (const toId of next.get(id) ?? []) {
       const to = tasks[toId]
+      if (!to || changed[toId]) continue
+      if (to.type === 'group' && enfants.has(toId)) {
+        // Les tâches du groupe qu'on peut faire glisser : pas celles placées à la main.
+        const mobiles = enfants.get(toId)!.filter((c) => !changed[c] && brut(c))
+        if (mobiles.length === 0) continue
+        const debut = mobiles.map((c) => brut(c)!.startDate).reduce(minDate)
+        if (debut >= earliest) continue
+        const delta = daysBetween(debut, earliest)
+        for (const c of mobiles) {
+          out[c] = shiftDates(brut(c)!, delta)
+          queue.push(c)
+        }
+        queue.push(toId)
+        continue
+      }
       const toDates = dates(toId)
-      if (!to || !toDates || to.type === 'group' || changed[toId]) continue
-      const earliest = earliestStart(from.type, fromDates.endDate)
-      if (toDates.startDate >= earliest) continue
+      if (!toDates || toDates.startDate >= earliest) continue
       out[toId] = shiftDates(toDates, daysBetween(toDates.startDate, earliest))
-      queue.push(toId)
+      revoir(toId)
     }
   }
   return out
@@ -234,15 +291,44 @@ export function pushSuccessors(
 /**
  * Les liens qui partent « à reculons » : la suivante commence avant le lendemain de la fin de
  * celle qu'elle attend. Ils se dessinent en rouge ; rien n'est corrigé d'office, c'est peut-être
- * voulu (un chevauchement accepté).
+ * voulu (un chevauchement accepté). Un groupe compte pour l'empan de ses tâches, comme à l'écran.
  */
 export function conflictingDependencies(tasks: Record<string, Task>, deps: Dependency[]): Set<string> {
+  const enfants = enfantsDesGroupes(tasks)
+  const dates = (id: string): Dated | undefined => {
+    const t = tasks[id]
+    if (t?.type === 'group' && enfants.has(id)) {
+      return groupBounds(enfants.get(id)!.map((c) => tasks[c]).filter((d): d is Task => d !== undefined)) ?? t
+    }
+    return t
+  }
   const out = new Set<string>()
   for (const d of deps) {
     const from = tasks[d.fromTaskId]
-    const to = tasks[d.toTaskId]
-    if (!from || !to || from.type === 'group' || to.type === 'group') continue
-    if (to.startDate < earliestStart(from.type, from.endDate)) out.add(d.id)
+    const fromDates = dates(d.fromTaskId)
+    const toDates = dates(d.toTaskId)
+    if (!from || !fromDates || !toDates) continue
+    if (toDates.startDate < earliestStart(from.type, fromDates.endDate)) out.add(d.id)
+  }
+  return out
+}
+
+/**
+ * Premier jour où peut commencer ce qui est rangé dans `id` (ou `id` lui-même), d'après ce qu'il
+ * attend : le lendemain de la fin la plus tardive de ses prédécesseurs (le jour même après un
+ * jalon). Un prédécesseur groupe compte pour l'empan de ses tâches. `null` sans prédécesseur.
+ * Sert à dater une tâche neuve dans un groupe qui en attend un autre : elle naît au bon endroit
+ * au lieu d'apparaître avant la fin du groupe précédent, flèche en rouge.
+ */
+export function debutAuPlusTot(tasks: Record<string, Task>, deps: Dependency[], id: string): string | null {
+  const liste = Object.values(tasks)
+  let out: string | null = null
+  for (const d of deps) {
+    if (d.toTaskId !== id) continue
+    const from = tasks[d.fromTaskId]
+    if (!from) continue
+    const debut = earliestStart(from.type, anchorBounds(liste, from).endDate)
+    if (out === null || debut > out) out = debut
   }
   return out
 }

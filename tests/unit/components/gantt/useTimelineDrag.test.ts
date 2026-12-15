@@ -13,6 +13,9 @@ const commands = vi.hoisted(() => ({
   linkTasks: vi.fn(async () => true),
 }))
 vi.mock('@/lib/gantt/client-commands', () => ({ getGanttCommands: () => commands }))
+// La question « Laisser ici ? » posée au relâchement : « oui » par défaut, un test dit « non ».
+const confirmation = vi.hoisted(() => ({ confirmer: vi.fn(async () => true) }))
+vi.mock('@/lib/confirm/store', () => confirmation)
 
 const TIMELINE_LEFT = 300
 const TIMELINE_TOP = 100
@@ -288,6 +291,23 @@ describe('useTimelineDrag : fin du geste', () => {
 
     expect(commands.moveTask).toHaveBeenCalledExactlyOnceWith('t1', 2)
     expect(commands.resizeTask).not.toHaveBeenCalled()
+    expect(useGanttStore.getState().drag).toBeNull()
+  })
+
+  it('demande avant d’écrire, l’aperçu toujours affiché ; « Remettre » n’écrit rien', async () => {
+    const drag = setup()
+    let pendant: unknown = 'pas demandé'
+    confirmation.confirmer.mockImplementationOnce(async () => {
+      pendant = useGanttStore.getState().drag
+      return false
+    })
+    act(() => drag.current.onBarPointerDown(ptr({ clientX: 500 }), 't1', 'move'))
+    act(() => drag.current.onPointerMove(ptr({ clientX: 580 })))
+    await act(async () => { await drag.current.onPointerUp(ptr({ clientX: 580 })) })
+
+    expect(confirmation.confirmer).toHaveBeenCalledWith(expect.stringMatching(/^Laisser « .+ » ici \?$/), expect.objectContaining({ confirmLabel: 'Laisser ici', annulerLabel: 'Remettre' }))
+    expect(pendant).toMatchObject({ taskId: 't1', deltaDays: 2 })
+    expect(commands.moveTask).not.toHaveBeenCalled()
     expect(useGanttStore.getState().drag).toBeNull()
   })
 

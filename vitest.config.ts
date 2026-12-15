@@ -4,6 +4,9 @@ import path from 'node:path'
 
 export default defineConfig({
   plugins: [react()],
+  // Les feuilles `*.module.css` (notes) : leurs classes suffisent aux tests, sans Tailwind. Sans
+  // cela, Vite chargeait `postcss.config.mjs` et son greffon nommé par une simple chaîne.
+  css: { postcss: { plugins: [] } },
   test: {
     environment: 'jsdom',
     globals: true,

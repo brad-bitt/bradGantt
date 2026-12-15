@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { confirmer } from '@/lib/confirm/store'
 
 /** Flèches de statut : commandes d'objet, niveau 3 — elles ne réclament rien au repos. */
-const ARROW = 'size-6 rounded-control text-xs leading-none text-ink-soft hover:bg-paper hover:text-ink focus-ring'
+const ARROW = 'zone-tactile size-6 rounded-control text-xs leading-none text-ink-soft [--zone-x:18px] hover:bg-paper hover:text-ink focus-ring touch:size-8'
 
 export function TicketCard({ ticket, onPointerDown }: {
   ticket: Ticket

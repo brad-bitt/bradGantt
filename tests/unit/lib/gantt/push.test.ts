@@ -1,4 +1,4 @@
-import { conflictingDependencies, pushSuccessors } from '@/lib/gantt/scheduling'
+import { checkLink, conflictingDependencies, debutAuPlusTot, pushSuccessors } from '@/lib/gantt/scheduling'
 import { makeDep, makeTask } from './fixtures'
 
 const byId = (...ts: ReturnType<typeof makeTask>[]) => Object.fromEntries(ts.map((t) => [t.id, t]))
@@ -37,10 +37,72 @@ describe('pushSuccessors : une tâche liée attend la fin de celle qui la préc�
     expect(out).toEqual({})
   })
 
-  it('ignore les groupes, dont les dates viennent de leurs tâches', () => {
+  it('un groupe vide se comporte comme une tâche : ses dates stockées sont celles qu’on voit', () => {
     const a = makeTask({ id: 'a', startDate: '2026-09-01', endDate: '2026-09-03' })
-    const g = makeTask({ id: 'g', type: 'group', startDate: '2026-09-01', endDate: '2026-09-01' })
-    expect(pushSuccessors(byId(a, g), [makeDep('a', 'g')], { a: { startDate: '2026-09-05', endDate: '2026-09-07' } })).toEqual({})
+    const g = makeTask({ id: 'g', type: 'group', startDate: '2026-09-04', endDate: '2026-09-04' })
+    expect(pushSuccessors(byId(a, g), [makeDep('a', 'g')], { a: { startDate: '2026-09-05', endDate: '2026-09-07' } }))
+      .toEqual({ g: { startDate: '2026-09-08', endDate: '2026-09-08' } })
+  })
+})
+
+describe('pushSuccessors : un groupe qui en attend un autre', () => {
+  // Logistique (l1, l2) puis Communication (c1, c2), qui commence le lendemain de sa fin.
+  const G1 = makeTask({ id: 'G1', type: 'group', startDate: '2026-01-01', endDate: '2026-01-01' })
+  const l1 = makeTask({ id: 'l1', parentId: 'G1', startDate: '2026-09-01', endDate: '2026-09-03' })
+  const l2 = makeTask({ id: 'l2', parentId: 'G1', startDate: '2026-09-02', endDate: '2026-09-05' })
+  const G2 = makeTask({ id: 'G2', type: 'group', startDate: '2026-01-01', endDate: '2026-01-01' })
+  const c1 = makeTask({ id: 'c1', parentId: 'G2', startDate: '2026-09-06', endDate: '2026-09-07' })
+  const c2 = makeTask({ id: 'c2', parentId: 'G2', startDate: '2026-09-09', endDate: '2026-09-10' })
+  const tout = byId(G1, l1, l2, G2, c1, c2)
+  const lien = [makeDep('G1', 'G2')]
+
+  it('allonger la dernière tâche du premier groupe fait glisser TOUT le second, écarts gardés', () => {
+    const out = pushSuccessors(tout, lien, { l2: { startDate: '2026-09-02', endDate: '2026-09-07' } })
+    expect(out).toEqual({
+      c1: { startDate: '2026-09-08', endDate: '2026-09-09' },
+      c2: { startDate: '2026-09-11', endDate: '2026-09-12' },
+    })
+  })
+
+  it('une tâche du premier groupe qui ne change pas sa fin ne pousse rien', () => {
+    expect(pushSuccessors(tout, lien, { l1: { startDate: '2026-09-02', endDate: '2026-09-04' } })).toEqual({})
+  })
+
+  it('le lien posé (« Commence après ») range le second groupe derrière le premier', () => {
+    const tot = byId(G1, l1, l2, G2, { ...c1, startDate: '2026-09-01', endDate: '2026-09-02' }, c2)
+    const out = pushSuccessors(tot, lien, { G1: { startDate: '2026-09-01', endDate: '2026-09-05' } })
+    expect(out).toEqual({
+      c1: { startDate: '2026-09-06', endDate: '2026-09-07' },
+      c2: { startDate: '2026-09-14', endDate: '2026-09-15' },
+    })
+  })
+
+  it('une tâche qu’on vient de placer à la main dans le second groupe n’est pas reprise', () => {
+    const out = pushSuccessors(tout, lien, {
+      l2: { startDate: '2026-09-02', endDate: '2026-09-10' },
+      c1: { startDate: '2026-09-01', endDate: '2026-09-02' },
+    })
+    // c2 glisse au lendemain de la nouvelle fin ; c1, posée à la main trop tôt, reste (et le
+    // lien se dessinera en rouge).
+    expect(out).toEqual({ c2: { startDate: '2026-09-11', endDate: '2026-09-12' } })
+  })
+
+  it('ce qui attend une tâche du second groupe suit aussi, de proche en proche', () => {
+    const t = makeTask({ id: 't', startDate: '2026-09-11', endDate: '2026-09-11' })
+    const out = pushSuccessors({ ...tout, t }, [...lien, makeDep('c2', 't')], { l2: { startDate: '2026-09-02', endDate: '2026-09-07' } })
+    expect(out.t).toEqual({ startDate: '2026-09-13', endDate: '2026-09-13' })
+  })
+
+  it('un groupe qui attend une tâche, et une tâche qui attend un groupe', () => {
+    const a = makeTask({ id: 'a', startDate: '2026-09-01', endDate: '2026-09-08' })
+    const t = makeTask({ id: 't', startDate: '2026-09-06', endDate: '2026-09-06' })
+    const out = pushSuccessors({ ...tout, a, t }, [makeDep('a', 'G2'), makeDep('G1', 't')], { l2: { startDate: '2026-09-02', endDate: '2026-09-06' } })
+    expect(out.t).toEqual({ startDate: '2026-09-07', endDate: '2026-09-07' })
+    const out2 = pushSuccessors({ ...tout, a, t }, [makeDep('a', 'G2')], { a: { startDate: '2026-09-01', endDate: '2026-09-09' } })
+    expect(out2).toEqual({
+      c1: { startDate: '2026-09-10', endDate: '2026-09-11' },
+      c2: { startDate: '2026-09-13', endDate: '2026-09-14' },
+    })
   })
 })
 
@@ -89,5 +151,30 @@ describe('un jalon est un instant', () => {
     expect(conflictingDependencies(byId(m, b), [makeDep('m', 'b')]).size).toBe(0)
     expect(pushSuccessors(byId(m, b), [makeDep('m', 'b')], { m: { startDate: '2026-09-11', endDate: '2026-09-11' } }))
       .toEqual({ b: { startDate: '2026-09-11', endDate: '2026-09-13' } })
+  })
+})
+
+describe('groupes enchaînés : conflits, liens refusés, date de départ', () => {
+  const G1 = makeTask({ id: 'G1', type: 'group' })
+  const l1 = makeTask({ id: 'l1', parentId: 'G1', startDate: '2026-09-01', endDate: '2026-09-05' })
+  const G2 = makeTask({ id: 'G2', type: 'group' })
+  const c1 = makeTask({ id: 'c1', parentId: 'G2', startDate: '2026-09-04', endDate: '2026-09-07' })
+  const tout = byId(G1, l1, G2, c1)
+
+  it('un groupe qui commence avant la fin de celui qu’il attend est en conflit (empans des tâches)', () => {
+    const dep = makeDep('G1', 'G2')
+    expect(conflictingDependencies(tout, [dep]).has(dep.id)).toBe(true)
+    expect(conflictingDependencies(byId(G1, l1, G2, { ...c1, startDate: '2026-09-06' }), [dep]).size).toBe(0)
+  })
+
+  it('refuse un lien entre un groupe et une de ses propres tâches', () => {
+    expect(checkLink([], 'G1', 'l1', tout)).toEqual({ ok: false, reason: 'inside' })
+    expect(checkLink([], 'l1', 'G1', tout)).toEqual({ ok: false, reason: 'inside' })
+    expect(checkLink([], 'G1', 'G2', tout)).toEqual({ ok: true })
+  })
+
+  it('debutAuPlusTot : le lendemain de la fin du groupe attendu, null sans lien', () => {
+    expect(debutAuPlusTot(tout, [makeDep('G1', 'G2')], 'G2')).toBe('2026-09-06')
+    expect(debutAuPlusTot(tout, [], 'G2')).toBeNull()
   })
 })

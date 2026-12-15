@@ -10,6 +10,10 @@ import { create } from 'zustand'
 export interface DemandeConfirmation {
   message: string
   confirmLabel: string
+  /** Libellé du refus : « Annuler » par défaut, « Remettre » quand le refus défait un geste. */
+  annulerLabel: string
+  /** `danger` : bouton rouge, pour ce qui détruit ; `neutre` : bouton d'encre, pour un choix. */
+  ton: 'danger' | 'neutre'
   detail?: string
   resolve: (ok: boolean) => void
 }
@@ -18,12 +22,17 @@ export const useConfirmStore = create<{ demande: DemandeConfirmation | null }>((
 
 export function confirmer(
   message: string,
-  { confirmLabel = 'Supprimer', detail = 'Cette action est définitive.' }: { confirmLabel?: string; detail?: string } = {},
+  {
+    confirmLabel = 'Supprimer',
+    annulerLabel = 'Annuler',
+    ton = 'danger',
+    detail = 'Cette action est définitive.',
+  }: { confirmLabel?: string; annulerLabel?: string; ton?: 'danger' | 'neutre'; detail?: string } = {},
 ): Promise<boolean> {
   // Une seule question à la fois : une nouvelle demande vaut refus de la précédente.
   useConfirmStore.getState().demande?.resolve(false)
   return new Promise((resolve) => {
-    useConfirmStore.setState({ demande: { message, confirmLabel, detail, resolve } })
+    useConfirmStore.setState({ demande: { message, confirmLabel, annulerLabel, ton, detail, resolve } })
   })
 }
 

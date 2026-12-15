@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 delete from auth.users;
 
-select plan(12);
+select plan(13);
 
 create schema tests;
 grant usage on schema tests to authenticated, anon;
@@ -38,8 +38,12 @@ insert into public.dependencies (project_id, from_task_id, to_task_id) select
   project_id, 'b0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000003' from tests.ctx;
 
 -- ===== Notes =====
-select throws_ok($$ update public.tasks set notes = repeat('x', 4001) where id = 'b0000000-0000-0000-0000-000000000002' $$,
-  '23514', null, 'des notes de plus de 4 000 caractères sont refusées');
+-- Un compte rendu tient en 20 000 signes (20261216000001_comptes_rendus.sql), plus au-delà.
+select lives_ok($$ update public.tasks set notes = repeat('x', 20000) where id = 'b0000000-0000-0000-0000-000000000002' $$,
+  'un compte rendu de 20 000 caractères passe');
+select throws_ok($$ update public.tasks set notes = repeat('x', 20001) where id = 'b0000000-0000-0000-0000-000000000002' $$,
+  '23514', null, 'des notes de plus de 20 000 caractères sont refusées');
+update public.tasks set notes = 'Code 12' where id = 'b0000000-0000-0000-0000-000000000002';
 
 -- ===== Dupliquer =====
 select tests.login_as('a0000000-0000-0000-0000-000000000001', 'alice@test.local');
