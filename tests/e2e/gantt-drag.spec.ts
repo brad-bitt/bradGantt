@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { animationsTerminees, loginAs } from './helpers'
+import { animationsTerminees, loginAs, zoomer } from './helpers'
 import { DRAG_THRESHOLD_PX, PX_PER_DAY, RESIZE_HANDLE_PX } from '../../lib/gantt/geometry'
 
 /** Date locale au format ISO, décalée de `n` jours — même convention que `todayISO()` côté serveur. */
@@ -262,7 +262,7 @@ test('un double-clic tremblé au zoom mois ouvre l\'éditeur sans rien écrire',
 
   await loginAs(page, 'alice')
   const bar = await projectWithTask(page)
-  await page.getByRole('button', { name: 'Mois' }).click()
+  await zoomer(page, 'Mois')
   await expect(bar).toBeInViewport()
   // Le pire cas est bien réuni : au zoom mois la barre de 3 jours fait 12 px, et une demi-colonne
   // — le seuil d'arrondi de `pxToDays` — n'y vaut que 2 px.
@@ -295,7 +295,7 @@ test('une barre déposée tombe sur le bon jour aux trois zooms', async ({ page 
   let start = START
   let end = END
   for (const zoom of ['Jour', 'Semaine', 'Mois'] as const) {
-    await page.getByRole('button', { name: zoom, exact: true }).click()
+    await zoomer(page, zoom)
     await expect(bar).toBeInViewport()
     const px = PX_PER_DAY[({ Jour: 'day', Semaine: 'week', Mois: 'month' } as const)[zoom]]
 
@@ -321,8 +321,8 @@ test('la barre reste déplaçable ET redimensionnable aux trois zooms', async ({
   const bar = await projectWithTask(page)
 
   const releve: Record<string, unknown> = {}
-  for (const zoom of ['Jour', 'Semaine', 'Mois']) {
-    await page.getByRole('button', { name: zoom, exact: true }).click()
+  for (const zoom of ['Jour', 'Semaine', 'Mois'] as const) {
+    await zoomer(page, zoom)
     await expect(bar).toBeInViewport()
     const largeur = Math.round((await bar.boundingBox())!.width)
     const { counts: c, centre } = await cibles(bar)

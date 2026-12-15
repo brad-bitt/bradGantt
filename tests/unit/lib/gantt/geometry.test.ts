@@ -1,4 +1,4 @@
-import {
+import { ancreDeVue, defilementPourAncre,
   PX_PER_DAY, ROW_HEIGHT, BAR_INSET, computeRange, dateToX, xToDate, pxToDays, barRect,
   timelineWidth, dayColumns, monthCells, subCells, arrowPath, initialScrollLeft, SIDEBAR_WIDTH,
   sidebarWidthFor, COMPACT_BREAKPOINT, SIDEBAR_MIN_WIDTH,
@@ -275,5 +275,27 @@ describe('defilementVersBarre', () => {
   })
   it('une barre plus large que l’écran se cale sur son début', () => {
     expect(defilementVersBarre(300, 2000, 300, 400)).toBe(200)
+  })
+})
+
+describe('ancre de vue au changement de zoom', () => {
+  const range = { start: '2027-01-01', end: '2027-12-31' }
+
+  it('relève le jour sous le milieu de la frise visible', () => {
+    // 400 px défilés + 200 de demi-largeur, à 40 px le jour : 15 jours pile.
+    expect(ancreDeVue(400, 400, range, 'day')).toEqual({ date: '2027-01-16', fraction: 0 })
+    expect(ancreDeVue(420, 400, range, 'day')).toEqual({ date: '2027-01-16', fraction: 0.5 })
+  })
+
+  it('garde la même date au centre en passant de Jour à Mois puis à Semaine', () => {
+    const ancre = ancreDeVue(4000, 600, range, 'day')
+    const mois = defilementPourAncre(ancre, 600, range, 'month')
+    expect(ancreDeVue(mois, 600, range, 'month').date).toBe(ancre.date)
+    const semaine = defilementPourAncre(ancre, 600, range, 'week')
+    expect(ancreDeVue(semaine, 600, range, 'week').date).toBe(ancre.date)
+  })
+
+  it('ne défile jamais avant le début de la plage', () => {
+    expect(defilementPourAncre({ date: '2027-01-02', fraction: 0 }, 800, range, 'month')).toBe(0)
   })
 })

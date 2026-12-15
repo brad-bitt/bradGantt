@@ -28,7 +28,7 @@ export function ZoomControls() {
           // l'initiale est PEINTE, pour que zoom et boutons tiennent sur une ligne.
           aria-label={l.label}
           className={cn(
-            'px-2 py-1 text-sm font-medium border-r border-line last:border-r-0 focus-ring sm:px-3',
+            'px-2 py-1 text-sm font-medium transition-colors duration-200 border-r border-line last:border-r-0 focus-ring sm:px-3',
             zoom === l.value ? 'bg-accent-soft text-ink' : 'hover:bg-paper',
           )}
         >

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { GanttView } from '@/components/gantt/GanttView'
 import { useGanttStore } from '@/lib/gantt/store'
-import { dateToX, initialScrollLeft, PX_PER_DAY, computeRange, SIDEBAR_WIDTH } from '@/lib/gantt/geometry'
+import { ancreDeVue, dateToX, defilementPourAncre, initialScrollLeft, PX_PER_DAY, computeRange, SIDEBAR_WIDTH } from '@/lib/gantt/geometry'
 import { makeTask } from '../../lib/gantt/fixtures'
 
 // jsdom ne fait pas de mise en page : `clientWidth` vaut 0 et `scrollLeft` est un accesseur
@@ -89,15 +89,23 @@ describe('GanttView : recentrage initial sur aujourd\'hui', () => {
     expect(scroller().scrollLeft).toBe(0)
   })
 
-  it('recentre à nouveau après un changement de zoom (une fois, pas à chaque rendu)', () => {
+  it('garde la date regardée au milieu en changeant de zoom (une fois, pas à chaque rendu)', () => {
     hydrate()
     render(<GanttView />)
-    scroller().scrollLeft = 0
+    // L'utilisateur a défilé : 2 000 px au zoom jour. Le milieu de la frise visible est relevé.
+    scroller().scrollLeft = 2000
+    fireEvent.scroll(scroller())
+    const range = computeRange([task], TODAY)
+    const visible = VIEWPORT - SIDEBAR_WIDTH
+    const ancre = ancreDeVue(2000, visible, range, 'day')
 
     act(() => { useGanttStore.getState().setZoom('week') })
-    expect(scroller().scrollLeft).toBe(expected('week'))
+    const attendu = defilementPourAncre(ancre, visible, range, 'week')
+    expect(scroller().scrollLeft).toBe(attendu)
+    // Pas un retour sur aujourd'hui : on regardait ailleurs.
+    expect(attendu).not.toBe(expected('week'))
 
-    // Deuxième vérification du one-shot, au nouveau zoom cette fois.
+    // Un re-rendu ne rejoue pas le changement de zoom.
     scroller().scrollLeft = 0
     act(() => {
       useGanttStore.getState().apply({ type: 'task.updated', taskId: 'a', patch: { title: 'Encore' } })

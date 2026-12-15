@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAs, zoomer } from './helpers'
 import { ROW_HEIGHT, SIDEBAR_WIDTH } from '../../lib/gantt/geometry'
 
 function isoInDays(n: number): string {
@@ -115,8 +115,8 @@ test('la timeline remplit la largeur visible aux trois zooms, sur deux gabarits'
     await page.goto(DEMO)
     await expect(page.locator('[data-task-id]')).toHaveCount(4)
 
-    for (const zoom of ['Jour', 'Semaine', 'Mois']) {
-      await page.getByRole('button', { name: zoom, exact: true }).click()
+    for (const zoom of ['Jour', 'Semaine', 'Mois'] as const) {
+      await zoomer(page, zoom)
       await expect(page.getByRole('button', { name: zoom, exact: true })).toHaveAttribute('aria-pressed', 'true')
       const { clientWidth, contentWidth } = await measure()
       // Mesuré avant correctif à 1280 : 1152 px en semaine et 584 px en mois pour 1280 visibles.
@@ -132,7 +132,7 @@ test('le zoom change la largeur de la timeline', async ({ page }) => {
   await page.goto(DEMO)
   const bar = page.locator('[data-task-id="d0000000-0000-0000-0000-000000000002"]')
   const dayWidth = (await bar.boundingBox())!.width
-  await page.getByRole('button', { name: 'Mois' }).click()
+  await zoomer(page, 'Mois')
   const monthWidth = (await bar.boundingBox())!.width
   expect(monthWidth).toBeLessThan(dayWidth / 5)
 })
