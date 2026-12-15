@@ -42,7 +42,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push(`Exporté depuis BradGantt le ${today}. Dates au format AAAA-MM-JJ, fin incluse.`, '')
   // La consigne voyage AVEC le texte : collé dans n'importe quelle conversation, même neuve et
   // sans mémoire de la précédente, il dit ce qu'on attend de qui le lit.
-  l.push('> **À qui relit ce planning** : donne ton avis (dates réalistes, dépendances, charge par personne, oublis, jalons), puis renvoie le planning corrigé dans ce même format, prêt à être réimporté dans BradGantt. Explique toujours tes corrections : ce qui allait (et qu’il faut garder), ce qui n’allait pas, et pour chaque changement, pourquoi tu le fais. Les règles sont en fin de texte, « Pour renvoyer des corrections ».', '')
+  l.push('> **À qui relit ce planning** : donne ton avis (dates réalistes, dépendances, charge par personne, oublis, jalons), puis renvoie le planning corrigé dans ce même format, prêt à être réimporté dans BradGantt. Si tu vois des incohérences ou qu’une information te manque, ne devine pas : pose d’abord tes questions et attends les réponses avant de corriger (voir « Questions avant de corriger » en fin de texte). Explique toujours tes corrections : ce qui allait (et qu’il faut garder), ce qui n’allait pas, et pour chaque changement, pourquoi tu le fais. Donne le planning corrigé dans un bloc de code, pour qu’il se copie d’un geste. Les règles sont en fin de texte, « Pour renvoyer des corrections ».', '')
   l.push('## En bref', '')
   if (debut && fin) l.push(`- Période : ${debut} → ${fin} (${durationDays(debut, fin)} jours)`)
   if (jourJ) {
@@ -98,6 +98,13 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
 
   // Le mode d'emploi du retour : celui qui relit peut renvoyer une version corrigée que l'appli
   // sait importer (« Importer une correction »), à condition de garder ce format.
+  // Un planning flou se corrige mal : mieux vaut une question qu'une supposition. Le dialogue
+  // se fait dans la conversation, la correction ne part qu'une fois les réponses connues.
+  l.push('## Questions avant de corriger', '')
+  l.push('Avant toute correction, cherche les incohérences : dates impossibles, tâche qui commence avant ce dont elle dépend, avancement qui contredit les dates, doublons, intitulés ambigus, responsable absent de la liste « Personnes », jalon sans rien qui y mène.', '')
+  l.push('- Si tu en trouves, ou s’il te manque une information pour bien corriger, commence par une partie « ## Questions » : des questions numérotées, courtes, chacune avec ce que tu ferais par défaut. Arrête-toi là et attends les réponses ; la correction viendra ensuite.')
+  l.push('- Sans question à poser, passe directement à la correction.')
+  l.push('- Si l’on te répond « fais au mieux », applique tes choix par défaut et dis lesquels dans « Les corrections, une par une ».', '')
   l.push('## Pour renvoyer des corrections', '')
   l.push('Renvoie le planning corrigé dans ce même format, en entier ou seulement les lignes qui changent sous leur titre ### : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
   l.push('Avant le planning corrigé, une partie « ## Pourquoi ces corrections », en trois temps :', '')
@@ -105,6 +112,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   l.push('2. **Ce qui ne va pas** : chaque problème, et ce qu’il risque de provoquer (retard, surcharge, oubli…).')
   l.push('3. **Les corrections, une par une** : pour chaque ligne changée, ajoutée ou supprimée, son # ou son nom, ce qui change, et pourquoi.', '')
   l.push('Écris ces explications en texte ou en listes, sans titre ### (réservé aux groupes du planning).', '')
+  l.push('Puis le planning corrigé dans UN SEUL bloc de code (entre deux lignes ```markdown et ```), du premier titre ### au dernier tableau, sans explication dedans : il se copie d’un geste et se colle tel quel dans « Importer une correction ».', '')
   l.push('- Garde la colonne Réf : c’est elle qui identifie une tâche existante. Une ligne sans Réf est une tâche à créer.')
   l.push('- Modifiable : le nom, les dates (AAAA-MM-JJ), l’avancement (en %), le responsable (un nom de la liste « Personnes »), le groupe (en déplaçant la ligne sous un autre titre ###, ou sous un titre nouveau pour créer un groupe), et « Dépend de » (des numéros # de ce même texte).')
   l.push('- Pour supprimer une tâche, écris « supprimer » dans sa colonne Type. Une tâche absente du texte n’est pas touchée.')

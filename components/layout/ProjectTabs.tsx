@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
-export type ProjectTab = 'gantt' | 'tickets' | 'membres'
+export type ProjectTab = 'gantt' | 'tickets' | 'membres' | 'historique'
 
 /** Onglet désigné par une URL. Le Gantt est la RACINE du projet : un préfixe l'allumerait partout. */
 export function currentTab(pathname: string, projectId: string): ProjectTab | null {
@@ -11,11 +11,12 @@ export function currentTab(pathname: string, projectId: string): ProjectTab | nu
   if (pathname === base) return 'gantt'
   if (pathname.startsWith(`${base}/tickets`)) return 'tickets'
   if (pathname.startsWith(`${base}/membres`)) return 'membres'
+  if (pathname.startsWith(`${base}/historique`)) return 'historique'
   return null
 }
 
 /**
- * Les trois sections d'un projet. Composant client pour la seule raison de `usePathname` :
+ * Les sections d'un projet. Composant client pour la seule raison de `usePathname` :
  * l'en-tête qui l'accueille reste rendu côté serveur.
  *
  * L'onglet Tickets n'existe, tickets désactivés, que pour le PROPRIÉTAIRE : la page renvoie une
@@ -33,6 +34,7 @@ export function ProjectTabs({ projectId, ticketsEnabled, isOwner, className }: {
     { id: 'gantt', label: 'Gantt', href: base },
     ...(ticketsEnabled || isOwner ? [{ id: 'tickets' as const, label: 'Tickets', href: `${base}/tickets` }] : []),
     { id: 'membres', label: 'Membres', href: `${base}/membres` },
+    { id: 'historique', label: 'Historique', href: `${base}/historique` },
   ]
 
   return (

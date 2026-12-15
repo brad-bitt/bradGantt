@@ -72,4 +72,13 @@ test('importer des corrections : aperçu puis application', async ({ page }) => 
   await expect(page.locator('[data-task-id]', { hasText: 'Maquettes v2' })).toHaveCount(1)
   await expect(page.locator('[data-task-id]', { hasText: 'Relecture client' })).toHaveCount(1)
   await expect(page.getByText('Validation', { exact: true }).first()).toBeVisible()
+
+  // L'historique garde la trace de l'import, avec l'auteur et le détail.
+  await page.getByRole('link', { name: 'Historique' }).click()
+  const historique = page.getByTestId('historique')
+  await expect(historique).toContainText('a modifié « Maquettes v2 »')
+  await expect(historique).toContainText('Nom : « Maquettes » → « Maquettes v2 »')
+  await expect(historique).toContainText('a créé la tâche « Relecture client »')
+  await expect(historique).toContainText('a relié « Maquettes v2 » à « Relecture client »')
+  await expect(historique).toContainText('Aujourd’hui')
 })
