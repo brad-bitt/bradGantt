@@ -27,6 +27,11 @@ describe('historique en phrases', () => {
     ])
   })
 
+  it('dit qu’une date passe à confirmer, puis qu’elle est confirmée', () => {
+    expect(detailsHistorique(e({ details: { a_confirmer: [false, true] } }))).toEqual(['Date passée « à confirmer »'])
+    expect(detailsHistorique(e({ details: { a_confirmer: [true, false] } }))).toEqual(['Date confirmée'])
+  })
+
   it('dit les liens', () => {
     expect(phraseHistorique(e({ action: 'lien_ajoute', details: { de: 'Lieu', vers: 'Jour J' } }))).toBe('a relié « Lieu » à « Jour J »')
     expect(phraseHistorique(e({ action: 'lien_retire', details: { de: 'Lieu', vers: 'Jour J' } }))).toBe('a retiré le lien « Lieu » → « Jour J »')

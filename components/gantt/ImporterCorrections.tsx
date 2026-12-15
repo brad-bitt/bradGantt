@@ -92,7 +92,7 @@ export function ImporterCorrections({ open, onClose }: { open: boolean; onClose:
       {plan.total === 0 && <p className="text-sm">Aucun changement trouvé : le projet est déjà comme dans le texte.</p>}
       <Rubrique testid="import-groupes" titre="Groupes à créer" lignes={plan.groupesACreer.map((g) => ({ cle: g.titre, texte: g.titre }))} />
       <Rubrique testid="import-creations" titre="Nouvelles tâches" lignes={plan.creations.map((c) => ({
-        cle: c.cle, texte: c.titre, details: [`${c.debut} → ${c.fin}${c.groupe ? ` · ${c.groupe}` : ''}`],
+        cle: c.cle, texte: c.titre, details: [`${c.aConfirmer ? '~ ' : ''}${c.debut} → ${c.fin}${c.aConfirmer ? ' (à confirmer)' : ''}${c.groupe ? ` · ${c.groupe}` : ''}`],
       }))} />
       <Rubrique testid="import-modifications" titre="Modifications" lignes={plan.modifications.map((m) => ({ cle: m.taskId, texte: m.titre, details: m.details }))} />
       <Rubrique testid="import-suppressions" titre="Suppressions" lignes={plan.suppressions.map((s) => ({ cle: s.taskId, texte: s.titre }))} />

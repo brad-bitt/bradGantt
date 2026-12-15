@@ -26,7 +26,8 @@ export function TaskBar({ task, rect }: { task: Task; rect: Rect }) {
   return (
     <div
       data-task-id={task.id}
-      title={`${task.title} — ${task.startDate} → ${task.endDate}`}
+      title={`${task.title} — ${task.aConfirmer ? '~ ' : ''}${task.startDate} → ${task.endDate}${task.aConfirmer ? ' (date à confirmer)' : ''}`}
+      data-a-confirmer={task.aConfirmer || undefined}
       className={cn(
         // Plus d'`overflow-hidden` ici : la poignée de liaison de la tâche 12 déborde de la
         // barre. Le rognage du titre est assuré par le `truncate` du <span>, à qui `min-w-0`
@@ -35,6 +36,8 @@ export function TaskBar({ task, rect }: { task: Task; rect: Rect }) {
         // `data-bar` : teinte pâle, filet à 40 %, liseré gauche (globals.css). La barre ne pose
         // que sa couleur, en variable ; la part de teinte vient du thème.
         'group/bar absolute flex items-center data-bar select-none touch-none',
+        // Date pas encore sûre : hachures et filet en pointillés, la barre se lit « provisoire ».
+        task.aConfirmer && 'data-bar-a-confirmer',
         // Mise en évidence : le retard prend un liseré rouge, tout le reste recule de moitié.
         highlightLate && late && 'data-bar-late',
         highlightLate && !late && 'opacity-50',

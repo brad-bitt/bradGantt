@@ -11,6 +11,7 @@ export interface TacheDeLaSemaine {
   progress: number
   color: string
   assigneeId: string | null
+  aConfirmer?: boolean
 }
 
 export interface MaSemaine {

@@ -19,6 +19,10 @@ export interface CreateTaskInput {
   color?: string
   assigneeId?: string | null
   progress?: number
+  /** Compte rendu de départ (fenêtre de création). Vide : la colonne n'est pas écrite. */
+  notes?: string
+  /** Date provisoire (« Date à confirmer »). */
+  aConfirmer?: boolean
   /**
    * Enchaînement : la tâche est rangée JUSTE APRÈS `taskId` dans la fratrie au lieu d'être
    * ajoutée en fin de liste, et une dépendance `taskId → nouvelle tâche` est créée si `link`.
@@ -136,6 +140,9 @@ export function createCommands({ store, repo, notify, inform = () => {}, newId =
         sortOrder: plan ? plan.sortOrder : nextSortOrder(siblings),
         collapsed: false,
         updatedAt: now(),
+        // Absents plutôt que vides : une base pas encore migrée accepte la tâche.
+        ...(input.notes ? { notes: input.notes } : {}),
+        ...(input.aConfirmer && input.type !== 'group' ? { aConfirmer: true } : {}),
       }
       const forward: GanttEvent[] = [{ type: 'task.created', task }]
       // `cascade: false` : défaire la création ne doit retirer QUE cette tâche. Une
@@ -277,6 +284,7 @@ export function createCommands({ store, repo, notify, inform = () => {}, newId =
         assigneeId: t.assigneeId,
         progress: t.progress,
         parentId: t.parentId,
+        aConfirmer: t.aConfirmer,
         // Rangée juste après l'original, sans flèche : une copie n'attend pas son modèle.
         after: { taskId: t.id, link: false },
       })

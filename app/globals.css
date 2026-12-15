@@ -135,6 +135,13 @@
   }
   /* Retard mis en évidence : filet et liseré rouges. */
   .data-bar-late { border-color: var(--color-danger); border-left-color: var(--color-danger); }
+  /* Date à confirmer : des hachures de la couleur de la tâche par-dessus la teinte, un filet en
+     pointillés. Le liseré gauche reste plein : la couleur se reconnaît toujours. */
+  .data-bar-a-confirmer {
+    background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bar-color) 45%, transparent) 0 2px, transparent 2px 8px);
+    border-style: dashed;
+    border-left-style: solid;
+  }
   /* Avancement : un trait de couleur pleine le long du bord bas, de la longueur de l'avancement. */
   .data-bar-progress { height: 3px; background-color: var(--bar-color); }
 }

@@ -433,6 +433,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          a_confirmer: boolean
           assignee_id: string | null
           collapsed: boolean
           color: string
@@ -450,6 +451,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          a_confirmer?: boolean
           assignee_id?: string | null
           collapsed?: boolean
           color?: string
@@ -467,6 +469,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          a_confirmer?: boolean
           assignee_id?: string | null
           collapsed?: boolean
           color?: string

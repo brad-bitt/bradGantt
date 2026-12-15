@@ -18,9 +18,10 @@ export default async function SemainePage() {
   const user = await requireUser()
   const supabase = await createClient()
   const today = todayISO()
-  const { data, error } = await supabase
-    .from('tasks')
-    .select('id, project_id, title, type, start_date, end_date, progress, color, assignee_id, projects(name)')
+  const colonnes = 'id, project_id, title, type, start_date, end_date, progress, color, assignee_id, projects(name)'
+  let { data, error } = await supabase.from('tasks').select(`${colonnes}, a_confirmer`)
+  // Colonne pas encore créée (le SQL « date à confirmer » n'est pas passé) : on relit sans elle.
+  if (error?.code === '42703') ({ data, error } = await supabase.from('tasks').select(`${colonnes}, a_confirmer:collapsed`))
   if (error) console.error('[semaine] lecture "tasks" en échec :', error.message)
 
   const taches: TacheDeLaSemaine[] = (data ?? []).map((t) => ({
@@ -34,6 +35,8 @@ export default async function SemainePage() {
     progress: t.progress,
     color: t.color,
     assigneeId: t.assignee_id,
+    // Sans la colonne, le repli relit `collapsed` sous ce nom : faux pour toute tâche.
+    aConfirmer: t.type !== 'group' && t.a_confirmer === true,
   }))
   const s = maSemaine(taches, user.id, today)
   const rien = s.retard.length + s.semaine.length + s.prochaine.length + s.jalons.length === 0
@@ -77,14 +80,14 @@ function Rubrique({ titre, taches, danger, vide }: { titre: string; taches: Tach
             <li key={t.id}>
               <Link href={`/projects/${t.projectId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-paper focus-ring">
                 {t.type === 'milestone'
-                  ? <span aria-hidden className="mx-1 size-3 shrink-0 rotate-45 rounded-[2px]" style={{ background: t.color }} />
+                  ? <span aria-hidden className={t.aConfirmer ? 'mx-1 size-3 shrink-0 rotate-45 rounded-[2px] border-2 border-dashed' : 'mx-1 size-3 shrink-0 rotate-45 rounded-[2px]'} style={t.aConfirmer ? { borderColor: t.color } : { background: t.color }} />
                   : <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: t.color }} />}
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">{t.title}</span>
                   {/* Le projet puis les dates, qui passent à la ligne entre leurs morceaux : coupées
                       par une ellipse, elles disparaissaient en entier sur un téléphone. */}
                   <span className="block text-sm text-ink-soft [overflow-wrap:anywhere]">
-                    {t.projectName}{'\u00a0· '}<span className="whitespace-nowrap font-mono">{jour(t.startDate)}</span>
+                    {t.projectName}{'\u00a0· '}<span className="whitespace-nowrap font-mono">{t.aConfirmer && '~\u00a0'}{jour(t.startDate)}</span>
                     {t.type !== 'milestone' && <> <span className="whitespace-nowrap font-mono">→ {jour(t.endDate)}</span></>}
                   </span>
                 </span>

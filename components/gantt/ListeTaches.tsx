@@ -90,9 +90,11 @@ function Ligne({ task }: { task: Task }) {
   const duree = durationDays(task.startDate, task.endDate)
   // Les dates passent à la ligne entre leurs morceaux, jamais au milieu d'une date : coupées
   // par une ellipse, la fin et la durée disparaissaient sur un téléphone.
+  // « ~ » : une date à confirmer se lit « vers le… ».
+  const environ = task.aConfirmer ? '~\u00a0' : ''
   const morceaux = jalon
-    ? [jour(task.startDate)]
-    : [jour(task.startDate), `→ ${jour(task.endDate)}\u00a0·`, `${duree} j`]
+    ? [`${environ}${jour(task.startDate)}`]
+    : [`${environ}${jour(task.startDate)}`, `→ ${jour(task.endDate)}\u00a0·`, `${duree} j`]
   const enCours = !jalon && !fait && task.startDate <= today
 
   function menu(e: MouseEvent<HTMLButtonElement>) {
@@ -104,7 +106,11 @@ function Ligne({ task }: { task: Task }) {
   return (
     <li data-liste-task-id={task.id} className="flex items-center gap-3 px-3 py-2.5">
       {jalon ? (
-        <span aria-hidden className="mx-2 size-3 shrink-0 rotate-45 rounded-[2px]" style={{ background: task.color }} />
+        <span
+          aria-hidden
+          className={cn('mx-2 size-3 shrink-0 rotate-45 rounded-[2px]', task.aConfirmer && 'border-2 border-dashed')}
+          style={task.aConfirmer ? { borderColor: task.color } : { background: task.color }}
+        />
       ) : (
         <button
           type="button"
@@ -131,6 +137,7 @@ function Ligne({ task }: { task: Task }) {
           {morceaux.map((m, i) => (
             <span key={i}>{i > 0 && ' '}<span className="whitespace-nowrap font-mono">{m}</span></span>
           ))}
+          {task.aConfirmer && <>{'\u00a0· '}<span className="whitespace-nowrap">à confirmer</span></>}
           {group && <>{'\u00a0· '}{group.title}</>}
           {enCours && task.progress > 0 && <>{'\u00a0· '}<span className="whitespace-nowrap font-mono">{task.progress} %</span></>}
           {task.notes?.trim() && <>{'\u00a0· '}<span className="whitespace-nowrap">{jalon ? 'compte rendu' : 'notes'}</span></>}

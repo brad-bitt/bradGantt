@@ -27,6 +27,7 @@ export function rowToTask(row: Tables<'tasks'>): Task {
     collapsed: row.collapsed,
     updatedAt: row.updated_at,
     ...(typeof (row as { notes?: unknown }).notes === 'string' ? { notes: (row as { notes: string }).notes } : {}),
+    ...((row as { a_confirmer?: unknown }).a_confirmer === true ? { aConfirmer: true } : {}),
   }
 }
 
@@ -50,6 +51,7 @@ export function taskToRow(t: Task): TablesInsert<'tasks'> {
     collapsed: t.collapsed,
     // Envoyées seulement si remplies : une base pas encore migrée accepte la tâche.
     ...(t.notes ? { notes: t.notes } : {}),
+    ...(t.aConfirmer ? { a_confirmer: true } : {}),
   }
 }
 
@@ -65,6 +67,7 @@ const COLUMN: { [K in keyof Task]?: keyof TablesUpdate<'tasks'> } = {
   sortOrder: 'sort_order',
   collapsed: 'collapsed',
   notes: 'notes' as keyof TablesUpdate<'tasks'>,
+  aConfirmer: 'a_confirmer',
 }
 
 export function patchToRow(patch: Partial<Task>): TablesUpdate<'tasks'> {

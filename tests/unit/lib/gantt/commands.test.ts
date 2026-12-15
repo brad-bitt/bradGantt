@@ -67,6 +67,15 @@ describe('createTask', () => {
     expect(repo.insertTask).toHaveBeenCalledWith(expect.objectContaining({ id: 'new-id' }))
     expect(notify).not.toHaveBeenCalled()
   })
+  it('garde le compte rendu et la date à confirmer donnés à la création', async () => {
+    const { cmd, repo } = setup()
+    const t = await cmd.createTask({ title: 'N', type: 'task', startDate: '2026-09-01', endDate: '2026-09-02', notes: 'Devis', aConfirmer: true })
+    expect(t).toMatchObject({ notes: 'Devis', aConfirmer: true })
+    expect(repo.insertTask).toHaveBeenCalledWith(expect.objectContaining({ notes: 'Devis', aConfirmer: true }))
+    // Un groupe n'a pas de date à lui : la case ne s'y pose pas.
+    const g = await cmd.createTask({ title: 'G', type: 'group', startDate: '2026-09-01', endDate: '2026-09-02', aConfirmer: true })
+    expect(g).not.toHaveProperty('aConfirmer')
+  })
   it("insère juste après l'ancre et lie à la précédente", async () => {
     const { cmd, repo } = setup()
     // `a` et `b` sont frères sous le groupe `g`, aux rangs 0 et 1.

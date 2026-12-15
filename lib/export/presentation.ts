@@ -70,7 +70,7 @@ export function contenuPresentation({ nom, tasks, dependencies, members, today, 
   const jalons = ordre
     .filter((t) => t.type === 'milestone')
     .sort((a, b) => a.startDate.localeCompare(b.startDate))
-    .map((t) => ({ titre: t.title, date: jourCourt(t.startDate), statut: statutDe(t, today) }))
+    .map((t) => ({ titre: t.title, date: `${t.aConfirmer ? '~ ' : ''}${jourCourt(t.startDate)}`, statut: statutDe(t, today) }))
 
   const lignes: LignePlanning[] = ordre
     .filter((t) => t.type === 'task')
@@ -79,7 +79,7 @@ export function contenuPresentation({ nom, tasks, dependencies, members, today, 
       tache: t.title,
       groupe: groupe.get(t.id) ?? '',
       responsable: nomDe(t.assigneeId),
-      debut: jourCourt(t.startDate),
+      debut: `${t.aConfirmer ? '~ ' : ''}${jourCourt(t.startDate)}`,
       fin: jourCourt(t.endDate),
       avancement: `${t.progress} %`,
       retard: isLate(t, today),
@@ -101,6 +101,10 @@ export function contenuPresentation({ nom, tasks, dependencies, members, today, 
   const dans14 = addDays(today, 14)
   for (const t of ordre.filter((x) => x.type === 'milestone' && x.startDate >= today && x.startDate <= dans14)) {
     attention.push(`Jalon proche : ${t.title}, le ${jourCourt(t.startDate)}`)
+  }
+  const aConfirmer = ordre.filter((t) => t.type !== 'group' && t.aConfirmer && t.endDate >= today)
+  if (aConfirmer.length) {
+    attention.push(`Date${aConfirmer.length > 1 ? 's' : ''} à confirmer : ${aConfirmer.slice(0, 3).map((t) => t.title).join(', ')}${aConfirmer.length > 3 ? ` et ${aConfirmer.length - 3} autre${aConfirmer.length > 4 ? 's' : ''}` : ''}`)
   }
   const sansResponsable = ordre.filter((t) => t.type === 'task' && !t.assigneeId && t.progress < 100).length
   if (sansResponsable) attention.push(`${pluriel(sansResponsable, 'tâche')} sans responsable`)

@@ -26,6 +26,7 @@ export function Legende({ open, onClose }: { open: boolean; onClose: () => void 
         <Ligne signe={<span className="ml-6 size-4 rotate-45 rounded-[3px] bg-emerald" />}>Un jalon : une date, sans durée.</Ligne>
         <Ligne signe={<svg width="80" height="20"><path d="M2 10 H70" stroke="var(--color-ink-soft)" strokeWidth="1.5" /><path d="M66 6 l6 4 l-6 4" fill="none" stroke="var(--color-ink-soft)" strokeWidth="1.5" /></svg>}>Une flèche : la tâche au bout attend la fin de l’autre.</Ligne>
         <Ligne signe={<svg width="80" height="20"><path d="M2 10 H70" stroke="var(--color-danger)" strokeWidth="2" /><path d="M66 6 l6 4 l-6 4" fill="none" stroke="var(--color-danger)" strokeWidth="2" /></svg>}>Une flèche rouge : la suivante commence trop tôt.</Ligne>
+        <Ligne signe={<span className="flex w-full items-center gap-3">{barre('var(--color-blue)', 'data-bar-a-confirmer')}<span className="size-4 shrink-0 rotate-45 rounded-[3px] border-2 border-dashed border-emerald bg-surface" /></span>}>Hachurée, ou losange creux : une date à confirmer.</Ligne>
         <Ligne signe={barre('var(--color-blue)', 'data-bar-late')}>Une tâche en retard : finie avant aujourd’hui, pas à 100 %.</Ligne>
         <Ligne signe={<span className="ml-9 block h-7 w-0.5 bg-ink" />}>Aujourd’hui.</Ligne>
         <Ligne signe={<span className="hatch block h-7 w-full opacity-15" />}>Le week-end.</Ligne>

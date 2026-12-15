@@ -106,7 +106,10 @@ export function SidebarRow({ row }: { row: Row }) {
         // seulement : sur un téléphone, ces 20 px de vide sont un cinquième du titre.
         <span className="w-5 shrink-0" />
       ) : null}
-      {task.type === 'milestone' && <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />}
+      {task.type === 'milestone' && (task.aConfirmer
+        // Date à confirmer : creux et en pointillés, comme sur la frise.
+        ? <span className="size-3 shrink-0 rotate-45 border-2 border-dashed bg-surface" style={{ borderColor: task.color }} aria-hidden />
+        : <span className="size-3 shrink-0 rotate-45 border border-ink-soft" style={{ backgroundColor: task.color }} aria-hidden />)}
       {task.type === 'group' && !compact && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: task.color }} aria-hidden />}
       {/* Sur téléphone, deux lignes plutôt qu'une ellipse : dans une colonne de 145 px, une ligne
           ne gardait que « Shortlist d… ». 48 px de rangée tiennent deux lignes de 14 px. */}
