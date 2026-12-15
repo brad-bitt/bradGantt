@@ -45,7 +45,7 @@ export function GanttToolbar() {
   // `flex-wrap` : sur un très petit téléphone (320 px), ou avec le compte à rebours du jour J, la
   // barre passe sur deux rangées plutôt que d'écraser « Frise / Liste ».
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 short:gap-2 short:py-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-surface px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 short:gap-2 short:py-1">
       <ChoixVue />
       {frise && <ZoomControls />}
       {/* Sur téléphone, la barre ne garde que J / S / M et « + » : « Aujourd'hui » n'y tient pas.
