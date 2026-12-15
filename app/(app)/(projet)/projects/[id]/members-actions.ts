@@ -38,3 +38,32 @@ export async function revokeInvitation(projectId: string, invitationId: string):
   revalidatePath(`/projects/${projectId}`, 'layout')
   return {}
 }
+
+/**
+ * Le lien d'invitation : le créer, en changer le rôle (le jeton reste, le lien déjà envoyé
+ * suit), ou en tirer un nouveau (`nouveau`, l'ancien cesse de marcher). Les fonctions de la base
+ * vérifient que l'appelant est propriétaire. Rend le jeton ; l'adresse complète se compose côté
+ * navigateur, avec l'origine où l'on est.
+ */
+export async function creerLienInvitation(projectId: string, role: InviteRole, nouveau = false): Promise<{ token?: string; error?: string }> {
+  if (!INVITE_ROLES.includes(role)) return { error: 'Rôle invalide' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('creer_lien_invitation', { p_project_id: projectId, p_role: role, p_nouveau: nouveau })
+  if (error || !data) return { error: messageLien(error?.message) }
+  revalidatePath(`/projects/${projectId}/membres`)
+  return { token: data }
+}
+
+export async function supprimerLienInvitation(projectId: string): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('supprimer_lien_invitation', { p_project_id: projectId })
+  if (error) return { error: messageLien(error.message) }
+  revalidatePath(`/projects/${projectId}/membres`)
+  return {}
+}
+
+/** Une base où la migration n'est pas encore passée le dit, au lieu d'un échec muet. */
+function messageLien(message: string | undefined): string {
+  if (message && /creer_lien_invitation|supprimer_lien_invitation|liens_invitation|PGRST202|schema cache/i.test(message)) return 'Le lien d’invitation n’est pas encore activé sur la base.'
+  return 'Lien non enregistré'
+}

@@ -211,25 +211,47 @@
 .charge-patience { animation: charge-apparait 400ms ease-out 4s both; }
 
 /* ===== Écran d'ouverture =====
-   Une fois par session (script `OUVERTURE_BOOT_SCRIPT`) : le Gantt du logo se trace une fois,
-   le nom arrive, l'écran s'efface. Uniquement du CSS : il part même sans JavaScript. */
+   Une fois par session (script `OUVERTURE_BOOT_SCRIPT`). Il commence par le blanc de l'écran de
+   lancement du téléphone : un voile plein écran, qui se resserre jusqu'au carré du logo en
+   prenant sa couleur ; le Gantt du logo s'y trace, le nom arrive, l'écran s'efface. Uniquement du
+   CSS, et seulement `transform` et `opacity` : le compositeur fait tourner l'animation même
+   quand la page est occupée à démarrer. Sa forme au repos est sa dernière image (le carré du
+   logo, à 76 px) : en mouvement réduit, il ne reste qu'elle. */
 #ouverture {
   position: fixed; inset: 0; z-index: 100;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  display: grid; place-items: center;
   background: var(--color-paper);
   pointer-events: none;
-  animation: ouverture-part 360ms ease-in 1.2s both;
+  /* Le blanc de l'écran de lancement ; en thème sombre, le papier sombre. */
+  --ouverture-depart: #FFFFFF;
+  animation: ouverture-part 340ms ease-in 1.25s both;
 }
+:root[data-theme="dark"] #ouverture { --ouverture-depart: var(--color-paper); }
+/* Tous positionnés : sinon le voile (positionné, transformé) passerait par-dessus le dessin. */
+#ouverture > * { grid-area: 1 / 1; position: relative; }
 [data-ouvert] #ouverture { display: none; }
+/* Le voile : le carré du logo, agrandi au départ jusqu'à couvrir l'écran. Sa teinte passe du
+   blanc à l'encre par un calque blanc qui s'efface, pas par `background-color`, qui repeindrait
+   à chaque image. */
+.ouverture-voile { position: relative; width: 76px; height: 76px; background: var(--color-ink); }
+.ouverture-voile::before { content: ''; position: absolute; inset: 0; background: var(--ouverture-depart); opacity: 0; }
+/* Le fond du dessin est porté par le voile : seules les barres se tracent par-dessus. */
+#ouverture .charge-signe > rect:not(.charge-barre) { fill: none; }
+/* Sous le carré, à 18 px : le carré reste au centre exact de l'écran, là où le voile finit. */
+#ouverture .ouverture-nom { translate: 0 calc(50% + 56px); }
 @keyframes ouverture-part { to { opacity: 0; visibility: hidden; } }
+@keyframes ouverture-voile { from { transform: scale(var(--ouverture-sx, 30), var(--ouverture-sy, 30)); } }
+@keyframes ouverture-teinte { from { opacity: 1; } }
 @keyframes ouverture-barre { from { transform: scaleX(0); } }
 @keyframes ouverture-nom { from { opacity: 0; transform: translateY(6px); } }
-#ouverture .charge-barre { animation: ouverture-barre 480ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(80ms + var(--i, 0) * 150ms) both; }
-#ouverture .ouverture-nom { animation: ouverture-nom 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 480ms both; }
+.ouverture-voile { animation: ouverture-voile 500ms cubic-bezier(0.6, 0, 0.15, 1) both; }
+.ouverture-voile::before { animation: ouverture-teinte 280ms cubic-bezier(0.4, 0, 0.2, 1) 220ms both; }
+#ouverture .charge-barre { animation: ouverture-barre 440ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(460ms + var(--i, 0) * 130ms) both; }
+#ouverture .ouverture-nom { animation: ouverture-nom 400ms cubic-bezier(0.2, 0.8, 0.2, 1) 740ms both; }
 #ouverture .charge-signe { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #ouverture { animation-delay: 0.6s; }
-  #ouverture .charge-barre, #ouverture .ouverture-nom { animation: none; }
+  #ouverture .charge-barre, #ouverture .ouverture-nom, .ouverture-voile, .ouverture-voile::before { animation: none; }
 }
 @media print { #ouverture { display: none; } }
 

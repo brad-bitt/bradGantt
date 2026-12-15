@@ -77,6 +77,38 @@ export type Database = {
           },
         ]
       }
+      liens_invitation: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          project_id: string
+          role: Database["public"]["Enums"]["member_role"]
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          project_id: string
+          role: Database["public"]["Enums"]["member_role"]
+          token: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          project_id?: string
+          role?: Database["public"]["Enums"]["member_role"]
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "liens_invitation_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           accepted_at: string | null
@@ -495,6 +527,29 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { p_token: string }; Returns: string }
+      apercu_lien_invitation: {
+        Args: { p_token: string }
+        Returns: {
+          invite_par: string
+          mon_role: Database["public"]["Enums"]["member_role"] | null
+          project_id: string
+          project_name: string
+          role: Database["public"]["Enums"]["member_role"]
+        }[]
+      }
+      creer_lien_invitation: {
+        Args: {
+          p_nouveau?: boolean
+          p_project_id: string
+          p_role: Database["public"]["Enums"]["member_role"]
+        }
+        Returns: string
+      }
+      rejoindre_par_lien: { Args: { p_token: string }; Returns: string }
+      supprimer_lien_invitation: {
+        Args: { p_project_id: string }
+        Returns: undefined
+      }
       claim_due_reminders: {
         Args: { p_secret: string }
         Returns: {

@@ -11,6 +11,8 @@ const ARGUMENTS = [
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams
+  // Arrivé par un lien d'invitation : on lui dit pourquoi il se connecte, et qu'un email suffit.
+  const invite = !!next && /^\/(rejoindre|invite)\//.test(next)
   return (
     // Deux colonnes à partir de `lg`, empilées en dessous : le formulaire reste EN PREMIER dans
     // le document, donc en haut sur mobile et premier au clavier. La colonne de droite n'est
@@ -22,7 +24,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {/* Même signe et même nom que dans l'en-tête : on arrive sur la marque qu'on
               retrouvera une fois connecté. */}
           <h1><Wordmark size="lg" /></h1>
-          <p className="font-medium">Connecte-toi pour retrouver tes projets.</p>
+          <p className="font-medium">
+            {invite
+              ? 'On t’invite sur un projet. Connecte-toi pour le rejoindre ; sans compte, ton email suffit : il se crée tout seul.'
+              : 'Connecte-toi pour retrouver tes projets.'}
+          </p>
           {error && <p role="alert" className="rounded-control border border-danger/40 bg-danger/8 p-3 text-sm font-medium text-danger">Connexion impossible, réessaie.</p>}
           <LoginForm next={next ?? null} />
         </div>
