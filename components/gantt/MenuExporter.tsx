@@ -30,7 +30,7 @@ const tactile = () => typeof window !== 'undefined' && window.matchMedia?.('(poi
  * - pour d'autres outils : un tableur (CSV à la française) et l'agenda (.ics) ;
  * - pour un avis : le projet en texte, à coller dans une conversation.
  */
-export function MenuExporter({ onImporter }: { onImporter?: () => void }) {
+export function MenuExporter() {
   const projectId = useGanttStore((s) => s.projectId)
   const projectName = useGanttStore((s) => s.projectName)
   const tasks = useGanttStore((s) => s.tasks)
@@ -138,10 +138,9 @@ export function MenuExporter({ onImporter }: { onImporter?: () => void }) {
     { kind: 'heading', id: 'h-outils', label: 'Vers d’autres outils' },
     { id: 'csv', label: 'Tableur Excel ou Sheets (.csv)', onSelect: tableur },
     { id: 'ics', label: 'Ajouter à mon agenda (.ics)', onSelect: agenda },
-    { kind: 'heading', id: 'h-avis', label: canEdit ? 'Avis et corrections' : 'Pour un avis' },
+    { kind: 'heading', id: 'h-avis', label: 'Pour un avis' },
     { id: 'avis', label: 'Copier pour un avis (texte)', onSelect: () => void copierTexte() },
     { id: 'md', label: 'Télécharger en texte (.md)', onSelect: () => telecharger(new Blob([texte()], { type: 'text/markdown;charset=utf-8' }), 'md') },
-    ...(canEdit && onImporter ? [{ id: 'importer', label: 'Importer une correction…', onSelect: onImporter }] : []),
   ]
 
   return (
