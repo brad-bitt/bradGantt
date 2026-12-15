@@ -30,7 +30,7 @@ export interface ProjectHeaderProps {
 export function ProjectHeader({ projectId, projectName, ticketsEnabled, jourJ = null, myRole, members }: ProjectHeaderProps) {
   const isOwner = myRole === 'owner'
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-line bg-paper px-4 sm:h-14 sm:flex-nowrap sm:gap-x-6 sm:px-6">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-line bg-paper px-4 pt-[env(safe-area-inset-top)] sm:h-[calc(3.5rem+env(safe-area-inset-top))] sm:flex-nowrap sm:gap-x-6 sm:px-6">
       {/* Le signe seul ramène à la liste : sur téléphone, le fil d'Ariane se réduit au nom. */}
       <Link href="/projects" aria-label="Mes projets" className="flex h-12 shrink-0 items-center rounded-control focus-ring sm:h-auto">
         <Mark />

@@ -4,7 +4,7 @@ import { switchAccount } from '@/app/invite/actions'
 
 export function InviteError({ kind, token }: { kind: 'mismatch' | 'not_found'; token: string }) {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-dvh flex items-center justify-center p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md space-y-6 rounded-dialog border border-line bg-surface p-8">
         <h1 className="text-3xl">Invitation</h1>
         {kind === 'mismatch' ? (

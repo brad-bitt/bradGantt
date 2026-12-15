@@ -26,7 +26,9 @@ export const metadata: Metadata = {
   description: 'Des Gantt partagés, simplement.',
   applicationName: 'BradGantt',
   // Appli ajoutée à l'écran d'accueil de l'iPhone : plein écran, nom court sous l'icône, barre
-  // d'état ordinaire (« default ») — la translucide ferait passer l'en-tête sous l'heure.
+  // d'état ordinaire (« default »). Les iOS récents l'ignorent et font passer la page sous
+  // l'heure : les en-têtes et les pages sans en-tête s'écartent donc de `safe-area-inset-top`,
+  // qui vaut zéro là où la barre d'état ne recouvre rien.
   appleWebApp: { capable: true, title: 'BradGantt', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
 }

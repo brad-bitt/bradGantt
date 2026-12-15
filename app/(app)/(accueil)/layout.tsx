@@ -5,7 +5,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <AppHeader />
-      <div className="flex-1">{children}</div>
+      <div className="flex-1 pb-[env(safe-area-inset-bottom)]">{children}</div>
     </>
   )
 }
