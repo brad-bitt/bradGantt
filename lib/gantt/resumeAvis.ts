@@ -97,7 +97,7 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   if (chevauchements.length) l.push('## Dépendances qui se chevauchent', '', ...chevauchements, '')
 
   // Le mode d'emploi du retour : celui qui relit peut renvoyer une version corrigée que l'appli
-  // sait importer (« Importer des corrections »), à condition de garder ce format.
+  // sait importer (« Importer une correction »), à condition de garder ce format.
   l.push('## Pour renvoyer des corrections', '')
   l.push('Renvoie le planning corrigé dans ce même format, en entier ou seulement les lignes qui changent sous leur titre ### : l’appli l’importe et montre chaque changement avant de l’appliquer.', '')
   l.push('Avant le planning corrigé, une partie « ## Pourquoi ces corrections », en trois temps :', '')

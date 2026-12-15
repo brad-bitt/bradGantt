@@ -1,8 +1,6 @@
 'use client'
-import { useState } from 'react'
 import { Menu, type MenuEntry } from '@/components/ui/Menu'
 import { selectCanEdit, useGanttStore } from '@/lib/gantt/store'
-import { ImporterCorrections } from './ImporterCorrections'
 import { calendrierIcs } from '@/lib/gantt/ics'
 import { resumePourAvis } from '@/lib/gantt/resumeAvis'
 import { dessinerFrise } from '@/lib/export/frise'
@@ -32,7 +30,7 @@ const tactile = () => typeof window !== 'undefined' && window.matchMedia?.('(poi
  * - pour d'autres outils : un tableur (CSV à la française) et l'agenda (.ics) ;
  * - pour un avis : le projet en texte, à coller dans une conversation.
  */
-export function MenuExporter() {
+export function MenuExporter({ onImporter }: { onImporter?: () => void }) {
   const projectId = useGanttStore((s) => s.projectId)
   const projectName = useGanttStore((s) => s.projectName)
   const tasks = useGanttStore((s) => s.tasks)
@@ -42,7 +40,6 @@ export function MenuExporter() {
   const jourJ = useGanttStore((s) => s.jourJ)
   const canEdit = useGanttStore(selectCanEdit)
   const toast = useToastStore((s) => s.push)
-  const [importOuvert, setImportOuvert] = useState(false)
 
   const donnees = () => ({ tasks: Object.values(tasks), dependencies: Object.values(dependencies) })
 
@@ -125,7 +122,7 @@ export function MenuExporter() {
     const contenu = texte()
     try {
       await navigator.clipboard.writeText(contenu)
-      toast('success', 'Copié : colle-le dans ta conversation pour avoir un avis.')
+      toast('success', canEdit ? 'Copié : colle-le dans ta conversation. La correction reçue, touche « Importer ».' : 'Copié : colle-le dans ta conversation pour avoir un avis.')
     } catch {
       telecharger(new Blob([contenu], { type: 'text/markdown;charset=utf-8' }), 'md')
       toast('success', 'Copie refusée : le texte est téléchargé à la place.')
@@ -144,7 +141,7 @@ export function MenuExporter() {
     { kind: 'heading', id: 'h-avis', label: canEdit ? 'Avis et corrections' : 'Pour un avis' },
     { id: 'avis', label: 'Copier pour un avis (texte)', onSelect: () => void copierTexte() },
     { id: 'md', label: 'Télécharger en texte (.md)', onSelect: () => telecharger(new Blob([texte()], { type: 'text/markdown;charset=utf-8' }), 'md') },
-    ...(canEdit ? [{ id: 'importer', label: 'Importer des corrections…', onSelect: () => setImportOuvert(true) }] : []),
+    ...(canEdit && onImporter ? [{ id: 'importer', label: 'Importer une correction…', onSelect: onImporter }] : []),
   ]
 
   return (
@@ -164,7 +161,6 @@ export function MenuExporter() {
         triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink max-sm:flex max-sm:w-8 max-sm:items-center max-sm:justify-center max-sm:border max-sm:border-line max-sm:px-0 max-sm:text-ink"
         entries={entries}
       />
-      {canEdit && <ImporterCorrections open={importOuvert} onClose={() => setImportOuvert(false)} />}
     </>
   )
 }

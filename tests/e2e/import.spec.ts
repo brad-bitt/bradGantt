@@ -51,11 +51,14 @@ test('importer des corrections : aperçu puis application', async ({ page }) => 
       '', '## Pour renvoyer',
     ].join('\n'))
 
+  // Le bouton dédié, à côté d'« Exporter » ; l'entrée du menu y mène aussi.
   await page.getByRole('button', { name: 'Exporter' }).click()
-  await page.getByRole('menuitem', { name: 'Importer des corrections…' }).click()
-  const dialogue = page.getByRole('dialog', { name: 'Importer des corrections' })
+  await expect(page.getByRole('menuitem', { name: 'Importer une correction…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('bouton-importer').click()
+  const dialogue = page.getByRole('dialog', { name: 'Importer une correction' })
   await dialogue.getByLabel('Texte corrigé').fill(corrige)
-  await dialogue.getByRole('button', { name: 'Lire les corrections' }).click()
+  await dialogue.getByRole('button', { name: 'Lire la correction' }).click()
 
   await expect(dialogue.getByTestId('import-groupes')).toContainText('Validation')
   await expect(dialogue.getByTestId('import-creations')).toContainText('Relecture client')

@@ -1,4 +1,5 @@
 'use client'
+import { useState } from 'react'
 import { useGanttStore, selectCanEdit } from '@/lib/gantt/store'
 import type { TaskType } from '@/lib/gantt/types'
 import { Badge } from '@/components/ui/Badge'
@@ -13,6 +14,7 @@ import { fr } from 'date-fns/locale'
 import { parseDate } from '@/lib/gantt/dates'
 import { MenuAide } from '@/components/guide/AideProjet'
 import { MenuExporter } from './MenuExporter'
+import { ImporterCorrections } from './ImporterCorrections'
 
 /**
  * Barre d'outils de VUE. Nom du projet, rôle, membres et lien Tickets sont dans l'en-tête ; ne
@@ -27,6 +29,7 @@ export function GanttToolbar() {
   const frise = useVue() === 'frise'
   const jourJ = useGanttStore((s) => s.jourJ)
   const rebours = compteARebours(jourJ, today)
+  const [importOuvert, setImportOuvert] = useState(false)
   /**
    * Un groupe, ou une tâche d'un groupe, est sélectionné : la tâche ou le jalon neufs y entrent
    * d'emblée (on vient de toucher la logistique, on ajoute à la logistique). Le réglage reste
@@ -66,7 +69,23 @@ export function GanttToolbar() {
         </button>
       )}
       <MenuAide />
-      <MenuExporter />
+      <MenuExporter onImporter={canEdit ? () => setImportOuvert(true) : undefined} />
+      {/* Importer une correction a son propre bouton, à côté d'« Exporter » et teinté : c'est le
+          retour de l'avis, le geste qu'on cherche une fois la correction reçue. */}
+      {canEdit && (
+        <button
+          type="button"
+          data-testid="bouton-importer"
+          onClick={() => setImportOuvert(true)}
+          title="Importer une correction"
+          className="zone-tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-emerald/60 bg-emerald/20 px-2 text-sm font-medium text-ink focus-ring hover:bg-emerald/35 max-sm:w-8 max-sm:justify-center max-sm:px-0"
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v12M7 10l5 5 5-5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+          </svg>
+          <span className="max-sm:sr-only">Importer une correction</span>
+        </button>
+      )}
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         {canEdit ? (
           <>
@@ -95,6 +114,7 @@ export function GanttToolbar() {
           <Badge color="cyan">Lecture seule</Badge>
         )}
       </div>
+      {canEdit && <ImporterCorrections open={importOuvert} onClose={() => setImportOuvert(false)} />}
     </div>
   )
 }
