@@ -1,34 +1,48 @@
 'use client'
-import { Menu } from '@/components/ui/Menu'
+import { Menu, type MenuEntry } from '@/components/ui/Menu'
 import { useGanttStore } from '@/lib/gantt/store'
 import { calendrierIcs } from '@/lib/gantt/ics'
 import { resumePourAvis } from '@/lib/gantt/resumeAvis'
+import { dessinerFrise } from '@/lib/export/frise'
+import { blobVersDataUrl, svgVersPng } from '@/lib/export/image'
+import { csvDuProjet } from '@/lib/export/tableur'
 import { useToastStore } from '@/lib/toast/store'
 
 /** L'instant présent au format iCalendar UTC : 20261214T093000Z. */
 const maintenantIcs = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
-/** Un nom de fichier sans ce que les systèmes refusent. */
-const nomDeFichier = (nom: string) => nom.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'projet'
+/**
+ * Un nom de fichier sans ce que les systèmes refusent, ni accents : Chromium remplace par
+ * « download » un nom accentué donné à un lien de téléchargement. Le titre DANS le fichier,
+ * lui, garde ses accents.
+ */
+export const nomDeFichier = (nom: string) =>
+  nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]+/g, ' ').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'projet'
+
+/** Un écran tactile : là, la feuille de partage (AirDrop, Mail, Drive…) vaut mieux qu'un téléchargement. */
+const tactile = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
 /**
- * « Exporter » : le projet sur papier ou en PDF (une page à part, la frise entière), ou dans
- * l'agenda du téléphone (un fichier .ics, une journée par tâche, le jour J compris), ou en texte
- * pour demander un avis (`resumePourAvis`, du Markdown à coller dans une conversation).
+ * « Exporter », en trois rubriques :
+ * - pour une présentation : un PowerPoint prêt à projeter (Keynote et Google Slides l'ouvrent
+ *   aussi), l'image de la frise à coller dans une diapositive, ou le PDF ;
+ * - pour d'autres outils : un tableur (CSV à la française) et l'agenda (.ics) ;
+ * - pour un avis : le projet en texte, à coller dans une conversation.
  */
 export function MenuExporter() {
   const projectId = useGanttStore((s) => s.projectId)
   const projectName = useGanttStore((s) => s.projectName)
   const tasks = useGanttStore((s) => s.tasks)
-  const jourJ = useGanttStore((s) => s.jourJ)
-
   const dependencies = useGanttStore((s) => s.dependencies)
   const members = useGanttStore((s) => s.members)
   const today = useGanttStore((s) => s.today)
+  const jourJ = useGanttStore((s) => s.jourJ)
   const toast = useToastStore((s) => s.push)
 
-  const telecharger = (contenu: string, type: string, extension: string) => {
-    const url = URL.createObjectURL(new Blob([contenu], { type }))
+  const donnees = () => ({ tasks: Object.values(tasks), dependencies: Object.values(dependencies) })
+
+  const telecharger = (blob: Blob, extension: string) => {
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
     a.download = `${nomDeFichier(projectName)}.${extension}`
@@ -39,28 +53,93 @@ export function MenuExporter() {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
+  /** Un fichier à garder ou à envoyer : la feuille de partage sur téléphone, le téléchargement ailleurs. */
+  const livrer = async (blob: Blob, extension: string) => {
+    const fichier = new File([blob], `${nomDeFichier(projectName)}.${extension}`, { type: blob.type })
+    if (tactile() && navigator.canShare?.({ files: [fichier] })) {
+      try {
+        await navigator.share({ files: [fichier], title: projectName })
+        return
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') return // partage annulé : rien à dire
+      }
+    }
+    telecharger(blob, extension)
+  }
+
+  const frise = () => dessinerFrise({ nom: projectName, ...donnees(), today, jourJ })
+  const png = () => { const f = frise(); return svgVersPng(f.svg, f.largeur, f.hauteur) }
+
+  const presentation = async () => {
+    try {
+      const { contenuPresentation, fichierPresentation } = await import('@/lib/export/presentation')
+      // La diapositive porte déjà le titre : l'image garde sa légende, pas son en-tête.
+      const f = dessinerFrise({ nom: projectName, ...donnees(), today, jourJ, titre: false })
+      const image = { dataUrl: await blobVersDataUrl(await svgVersPng(f.svg, f.largeur, f.hauteur)), largeur: f.largeur, hauteur: f.hauteur }
+      const contenu = contenuPresentation({ nom: projectName, ...donnees(), members, today, jourJ })
+      await livrer(await fichierPresentation(contenu, image), 'pptx')
+    } catch {
+      toast('error', 'La présentation n’a pas pu être préparée. Réessaie.')
+    }
+  }
+
+  // L'image part au presse-papiers DANS le geste (exigence de Safari) : on lui passe la promesse.
+  const copierImage = async () => {
+    try {
+      if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('pas de copie d’image')
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })])
+      toast('success', 'Image copiée : colle-la dans ta diapositive.')
+    } catch {
+      try {
+        await livrer(await png(), 'png')
+        toast('success', 'Copie impossible ici : l’image est téléchargée à la place.')
+      } catch {
+        toast('error', 'L’image n’a pas pu être préparée.')
+      }
+    }
+  }
+
+  const imagePng = async () => {
+    try { await livrer(await png(), 'png') } catch { toast('error', 'L’image n’a pas pu être préparée.') }
+  }
+
+  const tableur = () =>
+    void livrer(new Blob([csvDuProjet({ ...donnees(), members, today })], { type: 'text/csv;charset=utf-8' }), 'csv')
+
   const agenda = () =>
     telecharger(
-      calendrierIcs({ projectId, projectName, tasks: Object.values(tasks), jourJ, stamp: maintenantIcs() }),
-      'text/calendar;charset=utf-8',
+      new Blob([calendrierIcs({ projectId, projectName, tasks: Object.values(tasks), jourJ, stamp: maintenantIcs() })], { type: 'text/calendar;charset=utf-8' }),
       'ics',
     )
 
-  const texte = () =>
-    resumePourAvis({ projectName, tasks: Object.values(tasks), dependencies: Object.values(dependencies), members, today, jourJ })
+  const texte = () => resumePourAvis({ projectName, ...donnees(), members, today, jourJ })
 
   // Copier, pour coller dans une conversation : le geste le plus court sur un téléphone. Si le
   // presse-papiers est refusé, le fichier part à la place — on ne repart jamais les mains vides.
-  const copier = async () => {
+  const copierTexte = async () => {
     const contenu = texte()
     try {
       await navigator.clipboard.writeText(contenu)
       toast('success', 'Copié : colle-le dans ta conversation pour avoir un avis.')
     } catch {
-      telecharger(contenu, 'text/markdown;charset=utf-8', 'md')
+      telecharger(new Blob([contenu], { type: 'text/markdown;charset=utf-8' }), 'md')
       toast('success', 'Copie refusée : le texte est téléchargé à la place.')
     }
   }
+
+  const entries: MenuEntry[] = [
+    { kind: 'heading', id: 'h-pres', label: 'Pour une présentation' },
+    { id: 'pptx', label: 'PowerPoint, Keynote, Slides (.pptx)', onSelect: () => void presentation() },
+    { id: 'copier-image', label: 'Copier l’image de la frise', onSelect: () => void copierImage() },
+    { id: 'png', label: 'Image de la frise (.png)', onSelect: () => void imagePng() },
+    { id: 'pdf', label: 'Imprimer ou PDF', onSelect: () => window.location.assign(`/imprimer/${projectId}?auto=1`) },
+    { kind: 'heading', id: 'h-outils', label: 'Vers d’autres outils' },
+    { id: 'csv', label: 'Tableur Excel ou Sheets (.csv)', onSelect: tableur },
+    { id: 'ics', label: 'Ajouter à mon agenda (.ics)', onSelect: agenda },
+    { kind: 'heading', id: 'h-avis', label: 'Pour un avis' },
+    { id: 'avis', label: 'Copier pour un avis (texte)', onSelect: () => void copierTexte() },
+    { id: 'md', label: 'Télécharger en texte (.md)', onSelect: () => telecharger(new Blob([texte()], { type: 'text/markdown;charset=utf-8' }), 'md') },
+  ]
 
   return (
     <Menu
@@ -68,12 +147,7 @@ export function MenuExporter() {
       align="start"
       trigger={<span className="text-sm font-medium">Exporter</span>}
       triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink"
-      entries={[
-        { id: 'pdf', label: 'Imprimer ou PDF', onSelect: () => window.location.assign(`/imprimer/${projectId}?auto=1`) },
-        { id: 'ics', label: 'Ajouter à mon agenda (.ics)', onSelect: agenda },
-        { id: 'avis', label: 'Copier pour un avis (texte)', onSelect: () => void copier() },
-        { id: 'md', label: 'Télécharger en texte (.md)', onSelect: () => telecharger(texte(), 'text/markdown;charset=utf-8', 'md') },
-      ]}
+      entries={entries}
     />
   )
 }

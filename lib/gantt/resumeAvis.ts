@@ -1,6 +1,7 @@
 import type { Dependency, Member, Task } from './types'
 import { daysBetween, durationDays } from './dates'
 import { isLate } from './summary'
+import { ordreDeLecture } from '@/lib/export/ordre'
 
 /**
  * Le projet en texte, pour demander un avis à quelqu'un (ou à une IA) qui n'a pas l'appli :
@@ -22,32 +23,8 @@ const cellule = (s: string) => s.replace(/\|/g, '/').replace(/\s+/g, ' ').trim()
 
 export function resumePourAvis({ projectName, tasks, dependencies, members, today, jourJ }: EntreeAvis): string {
   const parId = new Map(tasks.map((t) => [t.id, t]))
-  const enfants = new Map<string | null, Task[]>()
-  for (const t of tasks) {
-    // Un parent disparu : la tâche remonte au premier niveau plutôt que de se perdre.
-    const parent = t.parentId && parId.has(t.parentId) ? t.parentId : null
-    enfants.set(parent, [...(enfants.get(parent) ?? []), t])
-  }
-  for (const liste of enfants.values()) liste.sort((a, b) => a.sortOrder - b.sortOrder)
-
-  // Numéros dans l'ordre de lecture, pour que « Dépend de » se lise sans identifiants.
-  const ordre: Task[] = []
-  // Même ordre que l'impression plus bas : hors groupe d'abord, puis chaque groupe à la suite.
-  const horsGroupes = (parent: string | null) => (enfants.get(parent) ?? []).filter((t) => t.type !== 'group')
-  const sousGroupes = (parent: string | null) => (enfants.get(parent) ?? []).filter((t) => t.type === 'group')
-  const parcourir = (parent: string | null) => {
-    for (const g of sousGroupes(parent)) { ordre.push(...horsGroupes(g.id)); parcourir(g.id) }
-  }
-  ordre.push(...horsGroupes(null))
-  parcourir(null)
-  const numero = new Map(ordre.map((t, i) => [t.id, i + 1]))
+  const { ordre, numero, groupes: sectionsDeGroupes, horsGroupe, avant } = ordreDeLecture(tasks, dependencies)
   const nom = (id: string | null) => (id ? members.find((m) => m.userId === id)?.displayName ?? '?' : '—')
-
-  const avant = new Map<string, string[]>()
-  for (const d of dependencies) {
-    if (!parId.has(d.fromTaskId) || !parId.has(d.toTaskId)) continue
-    avant.set(d.toTaskId, [...(avant.get(d.toTaskId) ?? []), d.fromTaskId])
-  }
 
   const datees = tasks.filter((t) => t.type !== 'group')
   const simples = datees.filter((t) => t.type === 'task')
@@ -90,19 +67,12 @@ export function resumePourAvis({ projectName, tasks, dependencies, members, toda
   }
 
   l.push('## Planning', '')
-  const libres = (enfants.get(null) ?? []).filter((t) => t.type !== 'group')
-  if (libres.length) { if (groupes.length) l.push('### Hors groupe', ''); tableau(libres) }
-  const sections = (parent: string | null, chemin: string[]) => {
-    for (const g of (enfants.get(parent) ?? []).filter((t) => t.type === 'group')) {
-      const titre = [...chemin, g.title]
-      l.push(`### ${titre.join(' › ')}`, '')
-      const dedans = (enfants.get(g.id) ?? []).filter((t) => t.type !== 'group')
-      if (dedans.length) tableau(dedans)
-      else if (!(enfants.get(g.id) ?? []).length) l.push('_Groupe vide._', '')
-      sections(g.id, titre)
-    }
+  if (horsGroupe.length) { if (groupes.length) l.push('### Hors groupe', ''); tableau(horsGroupe) }
+  for (const g of sectionsDeGroupes) {
+    l.push(`### ${g.chemin}`, '')
+    if (g.dedans.length) tableau(g.dedans)
+    else if (!sectionsDeGroupes.some((x) => x.tache.parentId === g.tache.id)) l.push('_Groupe vide._', '')
   }
-  sections(null, [])
   if (!datees.length) l.push('_Aucune tâche pour l’instant._', '')
 
   // Ce que l'appli ne montre pas d'un coup d'œil : une tâche qui commence avant la fin de ce
