@@ -45,7 +45,7 @@ export function GanttToolbar() {
   // `flex-wrap` : sur un très petit téléphone (320 px), ou avec le compte à rebours du jour J, la
   // barre passe sur deux rangées plutôt que d'écraser « Frise / Liste ».
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 short:py-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 short:gap-2 short:py-1">
       <ChoixVue />
       {frise && <ZoomControls />}
       {/* Sur téléphone, la barre ne garde que J / S / M et « + » : « Aujourd'hui » n'y tient pas.
@@ -78,12 +78,12 @@ export function GanttToolbar() {
           data-testid="bouton-importer"
           onClick={() => setImportOuvert(true)}
           title="Importer une correction"
-          className="zone-tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-emerald/60 bg-emerald/20 px-2 text-sm font-medium text-ink focus-ring hover:bg-emerald/35 max-sm:w-8 max-sm:justify-center max-sm:px-0"
+          className="zone-tactile inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-emerald/60 bg-emerald/20 px-2 text-sm font-medium text-ink focus-ring hover:bg-emerald/35 etroit:w-8 etroit:justify-center etroit:px-0"
         >
           <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3v12M7 10l5 5 5-5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
           </svg>
-          <span className="max-sm:sr-only">Importer une correction</span>
+          <span className="etroit:sr-only">Importer une correction</span>
         </button>
       )}
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -91,7 +91,7 @@ export function GanttToolbar() {
           <>
             {/* Ordre de lecture : les secondaires d'abord, le principal au bout de la barre,
                 là où l'œil finit sa course. */}
-            <span className="hidden items-center gap-2 sm:flex sm:gap-3">
+            <span className="flex items-center gap-3 etroit:hidden">
               <Button size="sm" variant="secondary" onClick={() => create('milestone')}>+ Jalon</Button>
               <Button size="sm" variant="secondary" onClick={() => create('group')}>+ Groupe</Button>
               <Button size="sm" onClick={() => create('task')}>+ Tâche</Button>
@@ -100,7 +100,7 @@ export function GanttToolbar() {
                 principal, qui ouvre le choix. */}
             <Menu
               label="Ajouter"
-              className="sm:hidden"
+              className="hidden etroit:inline-flex"
               trigger={<span aria-hidden className="text-lg leading-none">+</span>}
               triggerClassName="size-8 rounded-control bg-ink text-paper font-medium hover:bg-ink/88"
               entries={[

@@ -50,7 +50,7 @@ export interface GanttState extends GanttData {
    * même date : « Aujourd'hui » cliqué deux fois doit recentrer deux fois.
    */
   /** Demande de défilement. Avec `fin`, c'est une barre : on ne bouge que si elle est hors champ, en douceur. */
-  scrollTarget: { date: string; fin?: string; seq: number } | null
+  scrollTarget: { date: string; fin?: string; tache?: string; seq: number } | null
   /**
    * Mise en évidence du retard, allumée depuis le pied de page. Un regard, pas une donnée : rien
    * n'est persisté, et `hydrate` l'éteint.
@@ -141,7 +141,7 @@ export const useGanttStore = create<GanttState>((set, get) => ({
   scrollToDate: (date) => set({ scrollTarget: { date, seq: ++scrollSeq } }),
   allerALaTache: (id) => {
     const t = get().tasks[id]
-    if (t) set({ scrollTarget: { date: t.startDate, fin: t.endDate, seq: ++scrollSeq } })
+    if (t) set({ scrollTarget: { date: t.startDate, fin: t.endDate, tache: id, seq: ++scrollSeq } })
   },
   toggleHighlightLate: () => {
     const s = get()

@@ -151,14 +151,14 @@ export function MenuExporter({ onImporter }: { onImporter?: () => void }) {
         align="start"
         trigger={
           <>
-            <span className="text-sm font-medium max-sm:hidden">Exporter</span>
+            <span className="text-sm font-medium etroit:hidden">Exporter</span>
             {/* Sur téléphone, la place manque : l'icône de partage, à côté du « ? ». */}
-            <svg aria-hidden viewBox="0 0 24 24" className="size-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden viewBox="0 0 24 24" className="hidden size-4 etroit:block" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
             </svg>
           </>
         }
-        triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink max-sm:flex max-sm:w-8 max-sm:items-center max-sm:justify-center max-sm:border max-sm:border-line max-sm:px-0 max-sm:text-ink"
+        triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink etroit:flex etroit:w-8 etroit:items-center etroit:justify-center etroit:border etroit:border-line etroit:px-0 etroit:text-ink"
         entries={entries}
       />
     </>

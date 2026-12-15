@@ -63,6 +63,13 @@
 @custom-variant touch (@media (hover: none));
 /* Variante « fenêtre basse » : un téléphone en paysage. Ce qui n'est pas le diagramme s'efface. */
 @custom-variant short (@media (max-height: 500px));
+/* Variante « étroite » : un téléphone, debout (moins de 640 px) OU couché (moins de 500 px de
+   haut). Couché, il a la largeur d'un bureau mais pas sa place : la barre d'outils y prend sa
+   forme de téléphone (icônes, « + » unique), sinon « + Jalon » sortait de l'écran. */
+@custom-variant etroit {
+  @media (max-width: 639px) { @slot; }
+  @media (max-height: 500px) { @slot; }
+}
 /* Variante « sombre » : pilotée par l'attribut posé sur <html>, jamais par le média système. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
