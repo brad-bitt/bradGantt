@@ -199,14 +199,17 @@ export function GanttView() {
     if (scrollTarget.fin) {
       // Une barre touchée dans la colonne des noms : on va jusqu'à elle, seulement si elle est
       // hors champ, et en douceur — on suit des yeux le trajet de la frise.
-      const debut = dateToX(scrollTarget.date, layout.range, zoom)
-      const fin = dateToX(scrollTarget.fin, layout.range, zoom) + PX_PER_DAY[zoom]
+      // La barre AFFICHÉE d'abord : celle d'un groupe suit ses tâches, ses dates enregistrées
+      // peuvent être loin d'elle — la frise partait alors ailleurs que sur le groupe touché.
+      const rect = scrollTarget.tache ? layout.rects[scrollTarget.tache] : undefined
+      const debut = rect ? rect.x : dateToX(scrollTarget.date, layout.range, zoom)
+      const fin = rect ? rect.x + Math.max(rect.width, PX_PER_DAY[zoom]) : dateToX(scrollTarget.fin, layout.range, zoom) + PX_PER_DAY[zoom]
       const cible = defilementVersBarre(debut, fin, el.scrollLeft, el.clientWidth - sidebarWidth)
       if (cible !== null) el.scrollTo({ left: cible, behavior: 'smooth' })
       return
     }
     el.scrollLeft = initialScrollLeft(dateToX(scrollTarget.date, layout.range, zoom), el.clientWidth, sidebarWidth)
-  }, [scrollTarget, layout.range, zoom, viewportWidth, sidebarWidth])
+  }, [scrollTarget, layout.range, layout.rects, zoom, viewportWidth, sidebarWidth])
 
   return (
     <GanttViewContext.Provider value={value}>

@@ -77,6 +77,53 @@ export type Database = {
           },
         ]
       }
+      historique: {
+        Row: {
+          action: string
+          auteur_id: string | null
+          auteur_nom: string
+          created_at: string
+          details: Json
+          id: number
+          project_id: string
+          task_id: string | null
+          titre: string
+          type_tache: string | null
+        }
+        Insert: {
+          action: string
+          auteur_id?: string | null
+          auteur_nom?: string
+          created_at?: string
+          details?: Json
+          id?: never
+          project_id: string
+          task_id?: string | null
+          titre?: string
+          type_tache?: string | null
+        }
+        Update: {
+          action?: string
+          auteur_id?: string | null
+          auteur_nom?: string
+          created_at?: string
+          details?: Json
+          id?: never
+          project_id?: string
+          task_id?: string | null
+          titre?: string
+          type_tache?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historique_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       liens_invitation: {
         Row: {
           created_at: string

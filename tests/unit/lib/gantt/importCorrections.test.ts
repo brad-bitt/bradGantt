@@ -50,6 +50,13 @@ describe('importer des corrections', () => {
     expect(plan.avertissements).toHaveLength(0)
   })
 
+  it('lit un planning dans un bloc de code, avec des questions et réponses avant', () => {
+    const texte = ['## Questions', '', '1. Le jour J est-il fixe ? Par défaut : oui.', '', '```markdown', exporte(), '```', ''].join('\n')
+    const plan = importer(texte)
+    expect(plan.total).toBe(0)
+    expect(plan.avertissements).toEqual([])
+  })
+
   it('le texte exporté, réimporté tel quel, ne change rien', () => {
     const plan = importer(exporte())
     expect(plan.total).toBe(0)
