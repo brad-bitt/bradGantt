@@ -1,6 +1,8 @@
 'use client'
+import { useState } from 'react'
 import { Menu, type MenuEntry } from '@/components/ui/Menu'
-import { useGanttStore } from '@/lib/gantt/store'
+import { selectCanEdit, useGanttStore } from '@/lib/gantt/store'
+import { ImporterCorrections } from './ImporterCorrections'
 import { calendrierIcs } from '@/lib/gantt/ics'
 import { resumePourAvis } from '@/lib/gantt/resumeAvis'
 import { dessinerFrise } from '@/lib/export/frise'
@@ -37,7 +39,9 @@ export function MenuExporter() {
   const members = useGanttStore((s) => s.members)
   const today = useGanttStore((s) => s.today)
   const jourJ = useGanttStore((s) => s.jourJ)
+  const canEdit = useGanttStore(selectCanEdit)
   const toast = useToastStore((s) => s.push)
+  const [importOuvert, setImportOuvert] = useState(false)
 
   const donnees = () => ({ tasks: Object.values(tasks), dependencies: Object.values(dependencies) })
 
@@ -136,18 +140,30 @@ export function MenuExporter() {
     { kind: 'heading', id: 'h-outils', label: 'Vers d’autres outils' },
     { id: 'csv', label: 'Tableur Excel ou Sheets (.csv)', onSelect: tableur },
     { id: 'ics', label: 'Ajouter à mon agenda (.ics)', onSelect: agenda },
-    { kind: 'heading', id: 'h-avis', label: 'Pour un avis' },
+    { kind: 'heading', id: 'h-avis', label: canEdit ? 'Avis et corrections' : 'Pour un avis' },
     { id: 'avis', label: 'Copier pour un avis (texte)', onSelect: () => void copierTexte() },
     { id: 'md', label: 'Télécharger en texte (.md)', onSelect: () => telecharger(new Blob([texte()], { type: 'text/markdown;charset=utf-8' }), 'md') },
+    ...(canEdit ? [{ id: 'importer', label: 'Importer des corrections…', onSelect: () => setImportOuvert(true) }] : []),
   ]
 
   return (
-    <Menu
-      label="Exporter"
-      align="start"
-      trigger={<span className="text-sm font-medium">Exporter</span>}
-      triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink"
-      entries={entries}
-    />
+    <>
+      <Menu
+        label="Exporter"
+        align="start"
+        trigger={
+          <>
+            <span className="text-sm font-medium max-sm:hidden">Exporter</span>
+            {/* Sur téléphone, la place manque : l'icône de partage, à côté du « ? ». */}
+            <svg aria-hidden viewBox="0 0 24 24" className="size-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+            </svg>
+          </>
+        }
+        triggerClassName="h-8 rounded-control px-2 text-ink-soft hover:bg-ink/6 hover:text-ink max-sm:flex max-sm:w-8 max-sm:items-center max-sm:justify-center max-sm:border max-sm:border-line max-sm:px-0 max-sm:text-ink"
+        entries={entries}
+      />
+      {canEdit && <ImporterCorrections open={importOuvert} onClose={() => setImportOuvert(false)} />}
+    </>
   )
 }
